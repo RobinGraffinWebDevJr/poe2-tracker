@@ -46,6 +46,7 @@ mod shop;
 mod stats;
 mod statdesc;
 mod trade;
+mod translate;
 mod ui;
 mod ui_art;
 mod uniques;
@@ -128,6 +129,10 @@ struct Config {
     account: String,
     /// Compte confirmé par le serveur pour le jeton actuel (vidé quand le jeton change).
     account_sent: String,
+    /// Clé d'API DeepL du joueur : traduit les textes de l'auteur d'un build (onglet Guide).
+    deepl_key: String,
+    /// Onglet Guide affiché traduit (quand la clé DeepL est là).
+    guide_translated: bool,
 }
 
 impl Default for Config {
@@ -154,6 +159,8 @@ impl Default for Config {
             map_window: true,
             account: String::new(),
             account_sent: String::new(),
+            deepl_key: String::new(),
+            guide_translated: true,
         }
     }
 }
@@ -244,6 +251,8 @@ struct App {
     build_jewels: Option<(String, Vec<builds::StepJewels>)>,
     /// Textes de l'auteur (Mobalytics), par build.
     build_guide: Option<(String, Option<builds::BuildGuide>)>,
+    /// Traductions DeepL des textes de l'auteur.
+    translator: translate::Translator,
     /// Choix de récompenses de quête du build actif.
     build_quests: Option<(String, Vec<builds::QuestChoice>)>,
     /// Fenêtre des nouveautés ouverte : versions à montrer.
@@ -409,6 +418,10 @@ struct SettingsDraft {
     map_window: bool,
     account: String,
     lang: i18n::Lang,
+    deepl_key: String,
+    /// Vérification de la clé DeepL en cours, puis son résultat (texte, erreur ou non).
+    deepl_check: Option<Receiver<Result<(u64, u64), String>>>,
+    deepl_status: Option<(String, bool)>,
     /// Choix du dossier du jeu en cours (fenêtre du système).
     picking: Option<Receiver<Option<PathBuf>>>,
     /// Catégorie affichée.
@@ -464,6 +477,9 @@ impl SettingsDraft {
             map_window: stored.map_window,
             account: stored.account.clone(),
             lang: i18n::base(),
+            deepl_key: stored.deepl_key.clone(),
+            deepl_check: None,
+            deepl_status: None,
             picking: None,
             tab: SettingsTab::default(),
         }
@@ -913,6 +929,7 @@ impl App {
             build_rarities: None,
             build_jewels: None,
             build_guide: None,
+            translator: translate::Translator::new(dirs.cache_dir().to_path_buf()),
             build_quests: None,
             step_preview: None,
             market_min_ex: config.market_min_ex,
@@ -3316,6 +3333,49 @@ impl App {
                     on_off(ui, "map_window", &mut draft.map_window, tr!("activée"), tr!("désactivée"));
                     ui.end_row();
 
+                    if !i18n::english() {
+                        section(ui, tr!("Traduction"));
+                        label(ui, tr!("Clé DeepL"), tr!("pour traduire les textes de l'auteur d'un build (onglet Guide) ; une clé gratuite se crée sur deepl.com, et seuls les textes traduits lui sont envoyés"));
+                        ui.vertical(|ui| {
+                            ui.add(egui::TextEdit::singleline(&mut draft.deepl_key).password(true).desired_width(ui.available_width()).hint_text("xxxxxxxx-xxxx-…:fx"));
+                            if let Some(rx) = &draft.deepl_check {
+                                if let Ok(r) = rx.try_recv() {
+                                    draft.deepl_status = Some(match r {
+                                        Ok(u) => (
+                                            match translate::remaining(u) {
+                                                Some(left) => tr!("clé valide : {left} caractères restants ce mois-ci", left = translate::thousands(left)),
+                                                None => tr!("clé valide : {used} caractères utilisés ce mois-ci", used = translate::thousands(u.0)),
+                                            },
+                                            false,
+                                        ),
+                                        Err(e) => (e, true),
+                                    });
+                                    draft.deepl_check = None;
+                                }
+                            }
+                            ui.horizontal(|ui| {
+                                let ready = !draft.deepl_key.trim().is_empty() && draft.deepl_check.is_none();
+                                if ui.add_enabled(ready, egui::Button::new(tr!("Vérifier la clé"))).clicked() {
+                                    let (tx, rx) = channel();
+                                    let (key, ctx) = (draft.deepl_key.clone(), ctx.clone());
+                                    std::thread::spawn(move || {
+                                        let _ = tx.send(translate::usage(&key));
+                                        ctx.request_repaint();
+                                    });
+                                    draft.deepl_check = Some(rx);
+                                    draft.deepl_status = None;
+                                }
+                                if draft.deepl_check.is_some() {
+                                    ui.spinner();
+                                }
+                                if let Some((text, error)) = &draft.deepl_status {
+                                    ui.label(RichText::new(text).color(if *error { Color32::from_rgb(230, 120, 100) } else { Color32::GRAY }));
+                                }
+                            });
+                        });
+                        ui.end_row();
+                    }
+
                     section(ui, tr!("Jeu"));
                     let check = paths::check(&draft.game_dir);
                     let found = match (check.log, check.assets) {
@@ -3580,6 +3640,12 @@ impl App {
             self.stored.share_sales = draft.share_sales;
             self.stored.group_maps = draft.group_maps;
             self.stored.map_window = draft.map_window;
+            let deepl_key = draft.deepl_key.trim().to_string();
+            if deepl_key != self.stored.deepl_key {
+                self.stored.deepl_key = deepl_key;
+                // Une nouvelle clé : les échecs d'avant ne comptent plus.
+                self.translator.retry();
+            }
             // Un compte mal formé n'est pas pris : l'ancien reste.
             let account = draft.account.trim();
             if poe2_shared::valid_account(account) && account != self.stored.account {
@@ -5255,6 +5321,33 @@ impl App {
         }
     }
 
+    /// Texte de l'auteur à afficher : l'original, ou sa traduction DeepL. `None` tant que la
+    /// traduction n'est pas arrivée (ou a échoué : la raison et l'original s'affichent alors).
+    fn guide_doc(&mut self, ui: &mut egui::Ui, doc: &serde_json::Value, translated: bool, target: &str, key: &str) -> Option<serde_json::Value> {
+        if !translated {
+            return Some(doc.clone());
+        }
+        match self.translator.get(doc, target, key, ui.ctx()) {
+            translate::State::Ready(v) => Some(v),
+            translate::State::Pending => {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(RichText::new(tr!("Traduction en cours…")).color(Color32::GRAY));
+                });
+                None
+            }
+            translate::State::Failed(e) => {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(tr!("Traduction impossible : {err}", err = e)).color(Color32::from_rgb(230, 120, 100)));
+                    if ui::action_button(ui, tr!("Réessayer")).clicked() {
+                        self.translator.retry();
+                    }
+                });
+                Some(doc.clone())
+            }
+        }
+    }
+
     /// Onglet Guide : les textes de l'auteur du build, sa présentation puis la description de la
     /// variante de l'étape choisie.
     fn guide_view(&mut self, ui: &mut egui::Ui, rect: egui::Rect) {
@@ -5281,8 +5374,40 @@ impl App {
                 ui.label(RichText::new(tr!("Pas de texte de l'auteur pour ce build. Pour un build Mobalytics, mets-le à jour depuis le gestionnaire de builds pour le récupérer.")).color(dim));
                 return;
             };
-            if !i18n::english() {
-                ui.label(RichText::new(tr!("Textes de l'auteur du build, en anglais.")).color(dim).small().italics());
+            // En anglais, les textes de l'auteur se lisent tels quels : rien ne part chez DeepL.
+            let english = i18n::english();
+            let has_key = !english && !self.stored.deepl_key.is_empty();
+            let translated = has_key && self.stored.guide_translated;
+            let target = translate::target(i18n::base());
+            if !english {
+                ui.horizontal(|ui| {
+                    if has_key {
+                        let text = if translated { tr!("Voir l'original") } else { tr!("Traduire avec DeepL") };
+                        if ui::action_button(ui, text).clicked() {
+                            self.stored.guide_translated = !translated;
+                            self.stored.save(&self.dirs);
+                        }
+                    }
+                    let note = match (has_key, translated) {
+                        (true, true) => tr!("Texte de l'auteur, traduit par DeepL."),
+                        (true, false) => tr!("Texte de l'auteur, en version originale."),
+                        (false, _) => tr!("Textes de l'auteur du build, en anglais. Une clé DeepL dans les réglages les traduit."),
+                    };
+                    ui.label(RichText::new(note).color(dim).small().italics());
+                    if has_key {
+                        // Quota du mois lu sur le compte DeepL, remis à jour après chaque traduction.
+                        let key = self.stored.deepl_key.clone();
+                        if let Some(u) = self.translator.usage(&key, ui.ctx()) {
+                            let text = match translate::remaining(u) {
+                                Some(left) => tr!("{left} caractères DeepL restants", left = translate::thousands(left)),
+                                None => tr!("{used} caractères DeepL utilisés", used = translate::thousands(u.0)),
+                            };
+                            // Presque épuisé : en orange.
+                            let low = translate::remaining(u).is_some_and(|l| l < u.1 / 10);
+                            ui.label(RichText::new(text).small().color(if low { Color32::from_rgb(230, 160, 80) } else { Color32::GRAY }));
+                        }
+                    }
+                });
                 ui.add_space(4.0);
             }
             // Variante de l'étape affichée : son titre sur le site donne la même étiquette que
@@ -5298,15 +5423,22 @@ impl App {
             const BODY: f32 = 15.5;
             let out = egui::ScrollArea::vertical().id_salt("build_guide").auto_shrink([false, false]).show(ui, |ui| {
                 ui.set_width(ui.available_width() - 12.0);
+                let key = self.stored.deepl_key.clone();
                 if let Some(o) = &guide.overview {
                     ui::section_header(ui, tr!("PRÉSENTATION DU BUILD"), None, |_| {});
-                    richtext::show(ui, "overview", &richtext::parse(o), BODY, self);
+                    if let Some(doc) = self.guide_doc(ui, o, translated, target, &key) {
+                        richtext::show(ui, "overview", &richtext::parse(&doc), BODY, self);
+                    }
                     ui.add_space(14.0);
                 }
                 if let Some(l) = &label {
                     ui::section_header(ui, &tr!("VARIANTE · {step}", step = guide::step_text(l)), None, |_| {});
                     match variant {
-                        Some((_, doc)) => richtext::show(ui, "variant", &richtext::parse(doc), BODY, self),
+                        Some((_, doc)) => {
+                            if let Some(doc) = self.guide_doc(ui, doc, translated, target, &key) {
+                                richtext::show(ui, "variant", &richtext::parse(&doc), BODY, self);
+                            }
+                        }
                         None => {
                             ui.label(RichText::new(tr!("L'auteur n'a rien écrit pour cette étape.")).color(dim));
                         }

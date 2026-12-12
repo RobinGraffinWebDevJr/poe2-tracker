@@ -139,6 +139,8 @@ Grinding Gear Games : ils ne sont ni dans ce dépôt ni dans les versions publi�
 
 - Lu sur ta machine : `logs/Client.txt` du jeu, et le presse-papiers **uniquement** dans la
   seconde qui suit un Ctrl+C. Pas de lecture mémoire du jeu, rien d'injecté.
+- Traduction (sur clé DeepL, saisie par toi) : les textes de l'auteur d'un build que tu fais
+  traduire sont envoyés à DeepL ; la clé reste dans le fichier de réglages de ton PC.
 - Réseau : poe.ninja (prix), API de trade officielle (annonces, liste des ligues), RePoE
   (illustrations des objets), GitHub (mises à jour), et le site d'un build quand tu en
   importes un.

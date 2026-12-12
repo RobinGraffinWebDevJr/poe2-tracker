@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.17
+
+- Builds: **DeepL translation** of the author's texts into French (Guide tab, French interface only). Paste your DeepL API key in Settings › General › Translation (a button checks it and shows your quota), then use "Translate with DeepL" in the Guide. Formatting, links and game pills are kept; each text is translated only once (kept on disk) to spare your quota.
+
 ## 0.9.16
 
 - **1.0** icons: the 1.0 tree's passive icons show again, and the new gems (Viper Strike, Ethereal Knives, Blade of Night…) get their name and icon. Path of Building and RePoE data now refresh daily instead of weekly, to keep up with patches.

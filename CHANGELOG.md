@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.17
+
+- Builds : **traduction DeepL** des textes de l'auteur (onglet Guide, interface en français). Colle ta clé d'API DeepL dans Réglages › Général › Traduction (un bouton la vérifie et affiche ton quota ; le Guide montre en direct les caractères restants), puis « Traduire avec DeepL » dans le Guide. La mise en forme, les liens et les pastilles du jeu sont gardés ; chaque texte n'est traduit qu'une fois (gardé sur le disque), pour ménager ton quota.
+
 ## 0.9.16
 
 - Icônes de la **1.0** : celles des talents de l'arbre 1.0 s'affichent de nouveau, et les nouvelles gemmes (Viper Strike, Ethereal Knives, Blade of Night…) ont leur nom et leur icône. Les données de Path of Building et de RePoE sont maintenant rafraîchies chaque jour au lieu de chaque semaine, pour suivre les patchs.
