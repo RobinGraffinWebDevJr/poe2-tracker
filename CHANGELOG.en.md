@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.16
+
+- **1.0** icons: the 1.0 tree's passive icons show again, and the new gems (Viper Strike, Ethereal Knives, Blade of Night…) get their name and icon. Path of Building and RePoE data now refresh daily instead of weekly, to keep up with patches.
+
 ## 0.9.15
 
 - Gear: **dual wielding**. Ctrl+Alt+C on a second dagger (claw, one-handed sword, axe or mace, flail, spear) puts it in the off hand instead of replacing the main hand; with both hands taken, the weapon with the lower DPS is replaced. With a shield or focus, nothing changes. Ctrl+C also compares such a weapon to each hand.

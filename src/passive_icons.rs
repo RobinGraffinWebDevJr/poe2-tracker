@@ -107,3 +107,21 @@ impl PassiveIcons {
         self.textures.get(icon)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// Les icônes du catalogue (arbre 1.0) se trouvent dans les archives du jeu installé.
+    #[test]
+    #[ignore]
+    fn catalog_icons_exist_in_game() {
+        let home = std::env::var("HOME").unwrap();
+        let game = std::path::PathBuf::from(format!("{home}/.local/share/Steam/steamapps/common/Path of Exile 2"));
+        let index = crate::bundles::Index::open(&game).unwrap();
+        let cache = std::env::temp_dir().join("poe2-tracker-icons-test");
+        let cat = crate::guide::Catalog::load(&cache);
+        let icons: std::collections::BTreeSet<String> = cat.passives.values().map(|p| p.icon.to_lowercase()).filter(|i| !i.is_empty()).collect();
+        let missing: Vec<&String> = icons.iter().filter(|i| index.read(i).is_err()).collect();
+        println!("{} icônes, {} absentes : {:?}", icons.len(), missing.len(), missing.iter().take(10).collect::<Vec<_>>());
+        assert!(missing.len() * 20 < icons.len());
+    }
+}

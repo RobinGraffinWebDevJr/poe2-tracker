@@ -23,7 +23,8 @@ const UNIQUE_TYPES: &[&str] = &[
     "UniqueWeapons", "UniqueArmours", "UniqueAccessories", "UniqueFlasks", "UniqueJewels",
     "UniqueCharms",
 ];
-const INDEX_MAX_AGE: Duration = Duration::from_secs(7 * 24 * 3600);
+/// Un jour : RePoE suit les patchs (nouvelles gemmes, nouvelles bases) dans la journée.
+const INDEX_MAX_AGE: Duration = Duration::from_secs(24 * 3600);
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct BaseArt {
@@ -181,7 +182,7 @@ fn build_index(league: &str) -> Result<ArtIndex, Box<dyn std::error::Error>> {
 /// d'uniques (poe.ninja ne connaît pas la ligue, ou ne répondait pas) n'est pas gardé : il
 /// sera refait au prochain chargement.
 fn load_index(cache: &Path, league: &str, force: bool) -> Option<ArtIndex> {
-    let path = cache.join("art_index.json");
+    let path = cache.join("art_index_v2.json");
     if fresh(&path) && !force {
         if let Some(idx) = std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str::<ArtIndex>(&s).ok()).filter(|i| !i.uniques.is_empty()) {
             return Some(idx.finish());

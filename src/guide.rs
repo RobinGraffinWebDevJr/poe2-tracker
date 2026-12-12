@@ -283,7 +283,8 @@ impl Catalog {
                 gy: gy as f32,
                 orbit: orbit as u8,
                 ascendancy_name: node["ascendancyName"].as_str().map(String::from),
-                icon: node["icon"].as_str().unwrap_or_default().to_string(),
+                // L'arbre 1.0 de PoB nomme les icônes en .png ; le jeu les garde en .dds.
+                icon: node["icon"].as_str().map(|i| i.strip_suffix(".png").map_or_else(|| i.to_string(), |b| format!("{b}.dds"))).unwrap_or_default(),
                 class_start: node["classesStart"].as_array().is_some_and(|a| !a.is_empty()),
                 hidden: ["isOnlyImage", "isMultipleChoiceOption", "sinister"].iter().any(|k| node[*k].as_bool().unwrap_or(false)),
                 attribute: node["isAttribute"].as_bool().unwrap_or(false),
@@ -313,12 +314,12 @@ impl Catalog {
         Ok(cat)
     }
 
-    /// Depuis le cache (une semaine), sinon téléchargé ; vide si hors ligne.
+    /// Depuis le cache (un jour : PoB suit les patchs de près), sinon téléchargé ; vide si hors ligne.
     pub fn load(cache: &Path) -> Catalog {
-        let path = cache.join("pob_catalog_v12.json");
+        let path = cache.join("pob_catalog_v13.json");
         let fresh = std::fs::metadata(&path)
             .and_then(|m| m.modified())
-            .map(|t| SystemTime::now().duration_since(t).unwrap_or_default() < Duration::from_secs(7 * 86400))
+            .map(|t| SystemTime::now().duration_since(t).unwrap_or_default() < Duration::from_secs(86400))
             .unwrap_or(false);
         let cached = || std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str(&s).ok());
         if fresh {

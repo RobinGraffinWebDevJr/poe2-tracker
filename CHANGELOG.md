@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.16
+
+- Icônes de la **1.0** : celles des talents de l'arbre 1.0 s'affichent de nouveau, et les nouvelles gemmes (Viper Strike, Ethereal Knives, Blade of Night…) ont leur nom et leur icône. Les données de Path of Building et de RePoE sont maintenant rafraîchies chaque jour au lieu de chaque semaine, pour suivre les patchs.
+
 ## 0.9.15
 
 - Équipement : **double arme**. Ctrl+Alt+C sur une seconde dague (griffe, épée, hache, masse à une main, fléau, lance) la range en main gauche au lieu de remplacer la main droite ; les deux mains prises, c'est l'arme au plus faible DPS qui est remplacée. Face à un bouclier ou un focus, rien ne change. Ctrl+C compare aussi une telle arme à chacune des deux mains.
