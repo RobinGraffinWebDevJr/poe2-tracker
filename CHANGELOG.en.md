@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.18
+
+- Passives: edit mode can **add** passives again on the 1.0 tree. Some class starts (Monk included) don't declare the link to their first passive there: the tree was no longer seen as connected to the start, and every addition was refused.
+
 ## 0.9.17
 
 - Character level: it follows again after ascending when the ascendancy name has several words (Acolyte of Chayula, Smith of Kitava, Disciple of Varashta…). The 1.0 Duelist and Shadow starting attributes are counted.

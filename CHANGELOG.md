@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.18
+
+- Talents : le mode édition permet de nouveau d'**ajouter** des talents sur l'arbre 1.0. Le départ de certaines classes (dont le Moine) n'y déclare pas le lien vers son premier talent : l'arbre n'était plus vu comme relié au départ, et tout ajout était refusé.
+
 ## 0.9.17
 
 - Niveau du personnage : il suit de nouveau après l'ascendance quand son nom tient en plusieurs mots (Acolyte of Chayula, Smith of Kitava, Disciple of Varashta…). Les attributs de départ du Duelist et du Shadow de la 1.0 sont comptés.

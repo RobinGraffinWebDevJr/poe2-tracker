@@ -492,6 +492,9 @@ fn world_radius(kind: u8) -> f32 {
 pub struct TreeView {
     nodes: Vec<Node>,
     index: HashMap<String, usize>,
+    /// Voisins de chaque nœud, dans les deux sens : l'arbre 1.0 ne déclare un lien que d'un côté
+    /// (le départ du Moine ne connaît pas son premier talent).
+    nb: Vec<Vec<usize>>,
     center: Pos2,
     zoom: f32,
     pan: Vec2,
@@ -571,6 +574,14 @@ impl TreeView {
             })
             .collect();
         self.index = self.nodes.iter().enumerate().map(|(i, n)| (n.id.clone(), i)).collect();
+        let mut nb = vec![Vec::new(); self.nodes.len()];
+        for (i, n) in self.nodes.iter().enumerate() {
+            for &(j, _) in &n.links {
+                nb[i].push(j);
+                nb[j].push(i);
+            }
+        }
+        self.nb = nb;
     }
 
     /// Au prochain affichage, centre sur l'ascendance (médaillon central), zoom inchangé.
@@ -646,7 +657,7 @@ impl TreeView {
         let fresh_count = if prev.is_some() { taken.difference(&before).count() } else { 0 };
         // Le départ de la classe est pris d'office : on le relie au chemin du build.
         let starts: Vec<usize> = (0..self.nodes.len())
-            .filter(|i| self.nodes[*i].kind == 4 && self.nodes[*i].links.iter().any(|(j, _)| taken.contains(j)))
+            .filter(|i| self.nodes[*i].kind == 4 && self.nb[*i].iter().any(|j| taken.contains(j)))
             .collect();
         taken.extend(starts);
         // Arbre réel (journal du jeu) : ses talents, départs compris, face à ceux du build.
@@ -668,7 +679,7 @@ impl TreeView {
                 .filter(|i| !hidden(&self.nodes[*i]))
                 .collect();
             let starts: Vec<usize> = (0..self.nodes.len())
-                .filter(|i| matches!(self.nodes[*i].kind, 4 | 5) && !hidden(&self.nodes[*i]) && (self.nodes[*i].kind == 5 || self.nodes[*i].links.iter().any(|(j, _)| r.contains(j))))
+                .filter(|i| matches!(self.nodes[*i].kind, 4 | 5) && !hidden(&self.nodes[*i]) && (self.nodes[*i].kind == 5 || self.nb[*i].iter().any(|j| r.contains(j))))
                 .collect();
             r.extend(starts);
             r
@@ -894,27 +905,16 @@ impl TreeView {
             }
         }
         let mut action: Option<TreeAction> = None;
+        let nb = &self.nb;
         // Départs : celui de la classe relié à ton arbre (ou au build), et celui de l'ascendance.
         let roots: Vec<usize> = if edit.is_some() {
-            let linked = |set: &dyn Fn(usize) -> bool| -> Vec<usize> { (0..self.nodes.len()).filter(|i| self.nodes[*i].kind == 4 && self.nodes[*i].links.iter().any(|(j, _)| set(*j))).collect() };
+            let linked = |set: &dyn Fn(usize) -> bool| -> Vec<usize> { (0..self.nodes.len()).filter(|i| self.nodes[*i].kind == 4 && nb[*i].iter().any(|j| set(*j))).collect() };
             let mut r = linked(&|j| held.contains_key(&j));
             if r.is_empty() {
                 r = linked(&|j| taken.contains(&j));
             }
             r.extend((0..self.nodes.len()).filter(|i| self.nodes[*i].kind == 5 && !hidden(&self.nodes[*i])));
             r
-        } else {
-            Vec::new()
-        };
-        let nb: Vec<Vec<usize>> = if edit.is_some() {
-            let mut nb = vec![Vec::new(); self.nodes.len()];
-            for (i, n) in self.nodes.iter().enumerate() {
-                for &(j, _) in &n.links {
-                    nb[i].push(j);
-                    nb[j].push(i);
-                }
-            }
-            nb
         } else {
             Vec::new()
         };
