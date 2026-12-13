@@ -42,7 +42,7 @@ static LINE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \d+ \w+ \[\w+ Client \d+\] (.*)$").unwrap());
 static AREA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"^Generating level (\d+) area "([^"]+)"(?: with seed (\d+))?"#).unwrap());
 static SCENE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\[SCENE\] Set Source \[(.+)\]$").unwrap());
-static LEVEL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^: (.+) \((\w+)\) is now level (\d+)$").unwrap());
+static LEVEL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^: (.+) \(([^()]+)\) is now level (\d+)$").unwrap());
 static SLAIN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^: (.+) (?:has been slain|vient de mourir)\.$").unwrap());
 static PASSIVE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^Successfully (un)?allocated passive skill id: (\w+), name: (.*)$").unwrap());
 static AFK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^: (?:AFK mode is now (ON|OFF)|Le mode Absent \(AFK\) est (désormais activé|désactivé))").unwrap());
@@ -219,6 +219,11 @@ mod tests {
         assert_eq!(
             parse_line(&format!("{P}: Juliana_novachrono (Sorceress) is now level 11")),
             Some(Event::Level { character: "Juliana_novachrono".into(), class: "Sorceress".into(), level: 11 })
+        );
+        // Après l'ascendance, le jeu écrit son nom, parfois en plusieurs mots.
+        assert_eq!(
+            parse_line(&format!("{P}: cxxik (Acolyte of Chayula) is now level 30")),
+            Some(Event::Level { character: "cxxik".into(), class: "Acolyte of Chayula".into(), level: 30 })
         );
         assert_eq!(
             parse_line(&format!("{P}Generating level 16 area \"G2_town\" with seed 1")),

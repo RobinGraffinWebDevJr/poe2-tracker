@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.17
+
+- Character level: it follows again after ascending when the ascendancy name has several words (Acolyte of Chayula, Smith of Kitava, Disciple of Varashta…). The 1.0 Duelist and Shadow starting attributes are counted.
+
 ## 0.9.16
 
 - **1.0** icons: the 1.0 tree's passive icons show again, and the new gems (Viper Strike, Ethereal Knives, Blade of Night…) get their name and icon. Path of Building and RePoE data now refresh daily instead of weekly, to keep up with patches.

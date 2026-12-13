@@ -97,7 +97,11 @@ impl Total {
 /// Force, Dextérité, Intelligence de départ de chaque classe (arbre de PoB, 0.5), par classe et
 /// par ascendance.
 fn class_attributes(class: &str) -> Option<[f64; 3]> {
-    const CLASSES: [(&str, [f64; 3], &[&str]); 8] = [
+    // Duelist et Shadow (1.0) : attributs de départ supposés comme ceux des autres classes
+    // hybrides (Force/Dextérité, Dextérité/Intelligence).
+    const CLASSES: [(&str, [f64; 3], &[&str]); 10] = [
+        ("Duelist", [11.0, 11.0, 7.0], &["Knight", "Master of Arms", "Master at Arms"]),
+        ("Shadow", [7.0, 11.0, 11.0], &["Assassin", "Infiltrator"]),
         ("Ranger", [7.0, 15.0, 7.0], &["Deadeye", "Pathfinder"]),
         ("Huntress", [7.0, 15.0, 7.0], &["Amazon", "Spirit Walker", "Ritualist"]),
         ("Warrior", [15.0, 7.0, 7.0], &["Titan", "Warbringer", "Smith of Kitava"]),

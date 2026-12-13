@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.17
+
+- Niveau du personnage : il suit de nouveau après l'ascendance quand son nom tient en plusieurs mots (Acolyte of Chayula, Smith of Kitava, Disciple of Varashta…). Les attributs de départ du Duelist et du Shadow de la 1.0 sont comptés.
+
 ## 0.9.16
 
 - Icônes de la **1.0** : celles des talents de l'arbre 1.0 s'affichent de nouveau, et les nouvelles gemmes (Viper Strike, Ethereal Knives, Blade of Night…) ont leur nom et leur icône. Les données de Path of Building et de RePoE sont maintenant rafraîchies chaque jour au lieu de chaque semaine, pour suivre les patchs.
