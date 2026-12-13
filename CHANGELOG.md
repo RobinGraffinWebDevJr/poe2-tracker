@@ -1,5 +1,10 @@
 # Nouveautés
 
+## 0.9.19
+
+- Fenêtre : elle peut de nouveau être agrandie ou passer en plein écran sur un petit écran mis à l'échelle (portable 1920×1200 à 125 %). Sa taille minimale s'adapte à l'écran où elle se trouve, et une fenêtre plus grande que l'écran y est ramenée au lancement.
+- Gemmes : les nouvelles gemmes de la 1.0 (Blade of Night, Viper Strike, Shadow Assault, Eclipse…) ont de nouveau leur description en infobulle. Les données de RePoE (gemmes, runes, bases et mods) sont rafraîchies chaque jour au lieu de chaque semaine.
+
 ## 0.9.18
 
 - Talents : le mode édition permet de nouveau d'**ajouter** des talents sur l'arbre 1.0. Le départ de certaines classes (dont le Moine) n'y déclare pas le lien vers son premier talent : l'arbre n'était plus vu comme relié au départ, et tout ajout était refusé.

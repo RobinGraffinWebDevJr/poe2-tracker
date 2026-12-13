@@ -1,5 +1,10 @@
 # What's new
 
+## 0.9.19
+
+- Window: it can be maximized or made fullscreen again on a small scaled screen (1920×1200 laptop at 125%). Its minimum size adapts to the screen it is on, and a window larger than the screen is brought back inside at launch.
+- Gems: the new 1.0 gems (Blade of Night, Viper Strike, Shadow Assault, Eclipse…) show their description in tooltips again. RePoE data (gems, runes, bases and mods) now refreshes daily instead of weekly.
+
 ## 0.9.18
 
 - Passives: edit mode can **add** passives again on the 1.0 tree. Some class starts (Monk included) don't declare the link to their first passive there: the tree was no longer seen as connected to the start, and every addition was refused.

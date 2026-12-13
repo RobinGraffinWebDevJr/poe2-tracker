@@ -275,6 +275,8 @@ struct App {
     gear_overview: bool,
     /// Case que Ctrl+Alt+C vient de mettre à jour, et quand : sa bordure dorée pulse puis s'efface.
     equip_flash: Option<(Slot, Instant)>,
+    /// Taille minimale de la fenêtre appliquée, ramenée à l'écran courant (voir `fit_window`).
+    min_window: Option<Vec2>,
     /// Map dont la grande fenêtre a été fermée à la main (code, seed) : elle ne revient pas pour
     /// cette map.
     map_closed: Option<(String, u64)>,
@@ -940,6 +942,7 @@ impl App {
             },
             diag_bands: None,
             equip_flash: None,
+            min_window: None,
             map_closed: None,
             map_window_primed: false,
             group_clock: None,
@@ -8271,8 +8274,36 @@ impl App {
     }
 }
 
+impl App {
+    /// Taille minimale ramenée à l'écran où est la fenêtre : sur un écran portable mis à
+    /// l'échelle (1920×1200 à 125 %), 1200×1000 points ne tiennent pas, et la fenêtre ne pouvait
+    /// plus être agrandie ni passer en plein écran. Au premier écran connu, une fenêtre plus
+    /// grande que lui est aussi ramenée dedans.
+    fn fit_window(&mut self, ctx: &egui::Context) {
+        let (monitor, inner) = ctx.input(|i| (i.viewport().monitor_size, i.viewport().inner_rect));
+        let Some(monitor) = monitor.filter(|m| m.x > 0.0 && m.y > 0.0) else { return };
+        let min = fit_min_window(monitor);
+        if self.min_window == Some(min) {
+            return;
+        }
+        let first = self.min_window.is_none();
+        self.min_window = Some(min);
+        ctx.send_viewport_cmd(egui::ViewportCommand::MinInnerSize(min));
+        if first && inner.is_some_and(|r| r.width() > monitor.x || r.height() > monitor.y * 0.92) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(Vec2::new(monitor.x * 0.9, monitor.y * 0.85).max(min)));
+        }
+    }
+}
+
+/// Taille minimale de la fenêtre sur un écran de `monitor` points : `MIN_WINDOW`, réduite pour
+/// laisser la place à la barre de titre et aux panneaux du bureau.
+fn fit_min_window(monitor: Vec2) -> Vec2 {
+    Vec2::new(MIN_WINDOW[0].min(monitor.x - 40.0), MIN_WINDOW[1].min(monitor.y * 0.8)).max(Vec2::new(640.0, 480.0)).floor()
+}
+
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.fit_window(ctx);
         self.watch_maps();
         // Alt maintenu : tout dans l'autre langue (interface et textes du jeu), le temps de l'appui.
         // Développement : `POE2_TRACKER_ALT=1` fait comme si Alt était maintenu.
@@ -9227,6 +9258,13 @@ mod tests {
         let res = EXTRA_WORTH * weights::contribution("accessory.amulet", "+12% to all Elemental Resistances");
         assert!(build_match(&parts([0.0, 0.0, 0.0, 2.0 / 3.0, 0.0]), res).unwrap() > spells);
         assert_eq!(build_match(&parts([0.0; 5]), 1000.0), Some(99));
+    }
+
+    #[test]
+    fn min_window_fits_small_screens() {
+        // 1920×1200 à 125 % : 1536×960 points.
+        assert_eq!(fit_min_window(Vec2::new(1536.0, 960.0)), Vec2::new(1200.0, 768.0));
+        assert_eq!(fit_min_window(Vec2::new(2560.0, 1440.0)), Vec2::new(1200.0, 1000.0));
     }
 
     #[test]

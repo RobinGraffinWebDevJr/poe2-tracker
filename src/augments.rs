@@ -20,8 +20,9 @@ use crate::trade::template;
 const AUGMENTS: &str = "https://repoe-fork.github.io/poe2/augments.min.json";
 const BASES: &str = "https://repoe-fork.github.io/poe2/base_items.min.json";
 const MODS: &str = "https://repoe-fork.github.io/poe2/mods.min.json";
-const CACHE: &str = "augments_v10.json";
-const MAX_AGE: Duration = Duration::from_secs(7 * 24 * 3600);
+const CACHE: &str = "augments_v11.json";
+/// Un jour : RePoE suit les patchs (nouvelles runes, bases, mods) dans la journée.
+const MAX_AGE: Duration = Duration::from_secs(24 * 3600);
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Augment {

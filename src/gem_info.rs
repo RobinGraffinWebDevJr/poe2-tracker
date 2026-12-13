@@ -13,8 +13,9 @@ use crate::augments::clean;
 
 const GEMS: &str = "https://repoe-fork.github.io/poe2/skill_gems.min.json";
 const SKILLS: &str = "https://repoe-fork.github.io/poe2/skills.min.json";
-const CACHE: &str = "gem_info_v3.json";
-const MAX_AGE: Duration = Duration::from_secs(7 * 24 * 3600);
+const CACHE: &str = "gem_info_v4.json";
+/// Un jour : RePoE ajoute les nouvelles gemmes dans la journée d'un patch.
+const MAX_AGE: Duration = Duration::from_secs(24 * 3600);
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct GemInfo {
