@@ -275,6 +275,9 @@ struct App {
     gear_overview: bool,
     /// Case que Ctrl+Alt+C vient de mettre à jour, et quand : sa bordure dorée pulse puis s'efface.
     equip_flash: Option<(Slot, Instant)>,
+    /// Pièce copiée avec Ctrl+Alt+C qui a plusieurs cases possibles (anneaux, charmes, double
+    /// arme) : la modale de choix est ouverte avec ces cases.
+    equip_choice: Option<(Item, Vec<Slot>)>,
     /// Taille minimale de la fenêtre appliquée, ramenée à l'écran courant (voir `fit_window`).
     min_window: Option<Vec2>,
     /// Map dont la grande fenêtre a été fermée à la main (code, seed) : elle ne revient pas pour
@@ -942,6 +945,7 @@ impl App {
             },
             diag_bands: None,
             equip_flash: None,
+            equip_choice: None,
             min_window: None,
             map_closed: None,
             map_window_primed: false,
@@ -4031,34 +4035,131 @@ impl App {
             }
             CopyKind::Equip => {
                 self.tab = views::Tab::Equipment;
-                let equipped = self.gear.equip(&it);
-                if let Equipped::Placed { slot, .. } | Equipped::AlreadyThere(slot) = equipped {
-                    self.equip_flash = Some((slot, Instant::now()));
-                }
-                let msg = match equipped {
-                    Equipped::Placed { slot, replaced } => tr!(
-                        "{item} suivi en {slot}{replaced}",
-                        item = it.title(),
-                        slot = slot.label().to_lowercase(),
-                        replaced = replaced.map(|r| tr!(" (remplace {r})", r)).unwrap_or_default()
-                    ),
-                    Equipped::AlreadyThere(slot) => {
-                        tr!("{item} est déjà suivi ({slot})", item = it.title(), slot = slot.label().to_lowercase())
-                    }
-                    Equipped::Jewel(n) => tr!("{item} suivi dans l'arbre de talents ({n} joyaux)", item = it.title(), n),
-                    Equipped::JewelAlreadyThere => tr!("{item} est déjà suivi dans l'arbre de talents", item = it.title()),
-                    Equipped::CharmsFull => {
-                        tr!("3 charmes déjà suivis et aucun {base} : retire-en un (clic droit)", base = it.base)
-                    }
-                    Equipped::UnknownClass(c) => tr!("Je ne sais pas où se porte un objet « {c} »", c),
+                self.equip_choice = None;
+                // Case ouverte (détail d'une pièce portée) : la pièce y va, si elle lui convient.
+                let open = self.slot_detail.filter(|s| self.detail_mode == DetailMode::Worn && Gear::fits(&it, *s));
+                let equipped = match open {
+                    Some(slot) => self.gear.place(slot, &it),
+                    None => self.gear.equip(&it),
                 };
-                match self.gear.save() {
-                    Ok(()) => self.say(msg),
-                    Err(e) => self.say(tr!("Impossible d'enregistrer l'équipement : {e}", e)),
+                if let Equipped::Choose(slots) = equipped {
+                    self.slot_detail = None;
+                    self.say(tr!("{item} : clique sur la case où le ranger", item = it.title()));
+                    self.equip_choice = Some((it, slots));
+                    return;
                 }
-                // Le profil public suit tout de suite la pièce.
-                self.profile_sync.soon();
+                self.equipped(&it, equipped);
             }
+        }
+    }
+
+    /// Message et enregistrement après un Ctrl+Alt+C (ou le choix de sa case).
+    fn equipped(&mut self, it: &Item, equipped: Equipped) {
+        if let Equipped::Placed { slot, .. } | Equipped::AlreadyThere(slot) = equipped {
+            self.equip_flash = Some((slot, Instant::now()));
+        }
+        let msg = match equipped {
+            Equipped::Placed { slot, replaced } => tr!(
+                "{item} suivi en {slot}{replaced}",
+                item = it.title(),
+                slot = slot.place().to_lowercase(),
+                replaced = replaced.map(|r| tr!(" (remplace {r})", r)).unwrap_or_default()
+            ),
+            Equipped::AlreadyThere(slot) => {
+                tr!("{item} est déjà suivi ({slot})", item = it.title(), slot = slot.place().to_lowercase())
+            }
+            Equipped::Jewel(n) => tr!("{item} suivi dans l'arbre de talents ({n} joyaux)", item = it.title(), n),
+            Equipped::JewelAlreadyThere => tr!("{item} est déjà suivi dans l'arbre de talents", item = it.title()),
+            Equipped::Choose(_) => return,
+            Equipped::UnknownClass(c) => tr!("Je ne sais pas où se porte un objet « {c} »", c),
+        };
+        match self.gear.save() {
+            Ok(()) => self.say(msg),
+            Err(e) => self.say(tr!("Impossible d'enregistrer l'équipement : {e}", e)),
+        }
+        // Le profil public suit tout de suite la pièce.
+        self.profile_sync.soon();
+    }
+
+    /// Modale du choix de case pour une pièce à plusieurs emplacements : une carte par case
+    /// (la pièce qu'elle tient), un clic range la pièce, Échap ou un clic à côté annule.
+    fn equip_choice_window(&mut self, ui: &mut egui::Ui, zone: egui::Rect) {
+        let Some((it, slots)) = self.equip_choice.clone() else { return };
+        let mut cancel = ui.input(|i| i.key_pressed(egui::Key::Escape));
+        ui.painter_at(zone).rect_filled(zone, 0.0, Color32::from_black_alpha(170));
+        let backdrop = ui.interact(zone, ui.id().with("equip_choice_backdrop"), egui::Sense::click());
+        let cards: Vec<(Slot, Option<Item>, Option<egui::TextureHandle>)> = slots
+            .iter()
+            .map(|&s| {
+                let worn = self.gear.item(s);
+                let tex = worn.as_ref().and_then(|w| self.assets.texture(w));
+                (s, worn, tex)
+            })
+            .collect();
+        let new_tex = self.assets.texture(&it);
+        let mut chosen = None;
+        let width = (zone.width() - 48.0).min(200.0 * cards.len() as f32 + 48.0);
+        let panel = egui::Rect::from_center_size(zone.center(), Vec2::new(width, 280.0)).intersect(zone);
+        ui.interact(panel, ui.id().with("equip_choice_panel"), egui::Sense::click());
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(panel));
+        egui::Frame::new()
+            .fill(Color32::from_rgb(24, 21, 18))
+            .stroke(egui::Stroke::new(1.0_f32, Color32::from_rgb(120, 100, 70)))
+            .corner_radius(6.0)
+            .inner_margin(16.0)
+            .show(&mut child, |ui| {
+                ui.set_width(panel.width() - 32.0);
+                ui.horizontal(|ui| {
+                    if let Some(t) = &new_tex {
+                        ui.add(egui::Image::new(t).fit_to_exact_size(Vec2::splat(36.0)));
+                    }
+                    ui.vertical(|ui| {
+                        ui.label(egui::RichText::new(tr!("Où ranger {item} ?", item = it.title())).strong().size(16.0));
+                        ui.label(egui::RichText::new(tr!("Clique sur la case à remplir (Échap pour annuler)")).color(Color32::GRAY));
+                    });
+                });
+                ui.add_space(12.0);
+                ui.horizontal(|ui| {
+                    for (slot, worn, tex) in &cards {
+                        let size = Vec2::new(176.0, 170.0);
+                        let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click());
+                        let hover = resp.hovered();
+                        let p = ui.painter();
+                        p.rect_filled(rect, 4.0, if hover { Color32::from_rgb(52, 44, 32) } else { Color32::from_rgb(34, 30, 26) });
+                        p.rect_stroke(
+                            rect,
+                            4.0,
+                            egui::Stroke::new(if hover { 2.0_f32 } else { 1.0 }, if hover { Color32::from_rgb(210, 170, 90) } else { Color32::from_rgb(90, 78, 60) }),
+                            egui::StrokeKind::Inside,
+                        );
+                        p.text(rect.center_top() + Vec2::new(0.0, 14.0), egui::Align2::CENTER_CENTER, slot.place(), egui::FontId::proportional(14.0), Color32::from_rgb(225, 210, 180));
+                        let icon = egui::Rect::from_center_size(rect.center() + Vec2::new(0.0, -4.0), Vec2::splat(80.0));
+                        match tex {
+                            Some(t) => {
+                                egui::Image::new(t).fit_to_exact_size(icon.size()).paint_at(ui, icon);
+                            }
+                            None => {
+                                p.text(icon.center(), egui::Align2::CENTER_CENTER, tr!("vide"), egui::FontId::proportional(13.0), Color32::GRAY);
+                            }
+                        }
+                        let name = worn.as_ref().map(|w| w.name.clone()).unwrap_or_default();
+                        p.text(rect.center_bottom() - Vec2::new(0.0, 16.0), egui::Align2::CENTER_CENTER, name, egui::FontId::proportional(12.0), Color32::LIGHT_GRAY);
+                        if resp.clicked() {
+                            chosen = Some(*slot);
+                        }
+                    }
+                });
+            });
+        if backdrop.clicked() {
+            cancel = true;
+        }
+        if let Some(slot) = chosen {
+            self.equip_choice = None;
+            let equipped = self.gear.place(slot, &it);
+            self.equipped(&it, equipped);
+        } else if cancel {
+            self.equip_choice = None;
+            self.say(tr!("{item} : pas rangé", item = it.title()));
         }
     }
 
@@ -4991,6 +5092,9 @@ impl App {
             self.gear_overview_window(ui, whole);
         } else if !equipment {
             self.gear_overview = false;
+        }
+        if equipment {
+            self.equip_choice_window(ui, whole);
         }
         if self.detail_mode == DetailMode::Worn {
             if equipment {

@@ -151,7 +151,8 @@ pub enum Equipped {
     /// Joyau ajouté à ceux sertis dans l'arbre : combien sont suivis.
     Jewel(usize),
     JewelAlreadyThere,
-    CharmsFull,
+    /// Plusieurs cases possibles (anneaux, charmes, double arme) : au joueur de choisir.
+    Choose(Vec<Slot>),
     UnknownClass(String),
 }
 
@@ -299,10 +300,10 @@ impl Gear {
         places
     }
 
-    /// Où ranger une arme à une main qui se porte aussi en main gauche (double dague…) : la main
-    /// droite si elle est libre ou tient une arme à deux mains, sinon la main gauche si elle est
-    /// libre ; les deux prises par de telles armes, on remplace la moins bonne (comme un anneau).
-    /// Face à un bouclier ou un focus, c'est l'arme de la main droite qui change.
+    /// Main à laquelle comparer une arme à une main qui se porte aussi en main gauche (double
+    /// dague…) : la main droite si elle est libre ou tient une arme à deux mains, sinon la main
+    /// gauche si elle est libre ; les deux prises par de telles armes, la moins bonne. Face à un
+    /// bouclier ou un focus, l'arme de la main droite.
     pub fn one_hand_slot(&self, set: u8) -> Slot {
         let (main, off) = (Slot::Weapon.in_set(set), Slot::Offhand.in_set(set));
         let Some(main_item) = self.item(main) else { return main };
@@ -316,6 +317,72 @@ impl Gear {
         }
     }
 
+    /// Emplacements où ranger `it` dans le set d'armes affiché : un seul pour la plupart des
+    /// pièces, plusieurs pour un anneau, un charme (cases ouvertes) ou une arme qui se porte
+    /// aussi en main gauche. Vide si la classe d'objet n'a pas d'emplacement.
+    pub fn candidates(&self, it: &Item) -> Vec<Slot> {
+        let set = self.set.max(1);
+        match kind_of(&it.item_class) {
+            None => vec![],
+            Some(Kind::Single(Slot::Weapon)) if dual_wieldable(&it.item_class) => {
+                vec![Slot::Weapon.in_set(set), Slot::Offhand.in_set(set)]
+            }
+            Some(Kind::Single(s)) => vec![s.in_set(set)],
+            Some(Kind::TwoHanded) => vec![Slot::Weapon.in_set(set)],
+            Some(Kind::Ring) => RINGS.to_vec(),
+            Some(Kind::Charm) => {
+                let open = self.charm_slots().unwrap_or(CHARMS.len()).max(1);
+                CHARMS[..open].to_vec()
+            }
+        }
+    }
+
+    /// `it` peut-il se porter en `slot` (dans l'un ou l'autre set d'armes) ?
+    pub fn fits(it: &Item, slot: Slot) -> bool {
+        match kind_of(&it.item_class) {
+            None => false,
+            Some(Kind::Single(Slot::Weapon)) if dual_wieldable(&it.item_class) => {
+                matches!(slot, Slot::Weapon | Slot::Weapon2 | Slot::Offhand | Slot::Offhand2)
+            }
+            Some(Kind::Single(s)) => slot == s || slot == s.in_set(2),
+            Some(Kind::TwoHanded) => matches!(slot, Slot::Weapon | Slot::Weapon2),
+            Some(Kind::Ring) => RINGS.contains(&slot),
+            Some(Kind::Charm) => CHARMS.contains(&slot),
+        }
+    }
+
+    /// Une copie au texte identique est-elle forcément la même pièce ? Oui pour une rare (nom
+    /// et mods tirés au hasard) ; non pour une pièce normale ou magique, ou un unique : deux
+    /// exemplaires peuvent se copier pareil (deux dagues normales de même base).
+    fn one_of_a_kind(it: &Item) -> bool {
+        it.rarity == item::Rarity::Rare
+    }
+
+    /// Range `it` en `slot`, choisi par le joueur (il doit lui convenir : voir `fits`). Une rare
+    /// au texte identique, ligne à ligne, déjà suivie ailleurs y est déplacée ; une arme à deux
+    /// mains libère la main gauche, une pièce en main gauche retire l'arme à deux mains du même
+    /// set.
+    pub fn place(&mut self, slot: Slot, it: &Item) -> Equipped {
+        if self.slots.get(&slot) == Some(&it.raw) {
+            return Equipped::AlreadyThere(slot);
+        }
+        if Self::one_of_a_kind(it) {
+            self.slots.retain(|_, t| *t != it.raw);
+        }
+        let set = if matches!(slot, Slot::Weapon2 | Slot::Offhand2) { 2 } else { 1 };
+        if kind_of(&it.item_class) == Some(Kind::TwoHanded) {
+            self.slots.remove(&Slot::Offhand.in_set(set));
+        }
+        if slot == Slot::Offhand.in_set(set) && self.two_handed_in(set) {
+            self.slots.remove(&Slot::Weapon.in_set(set));
+        }
+        let replaced = self.item(slot).map(|old| old.title());
+        self.slots.insert(slot, it.raw.clone());
+        Equipped::Placed { slot, replaced }
+    }
+
+    /// Ctrl+Alt+C : la pièce va dans son emplacement s'il n'y en a qu'un ; sinon c'est au joueur
+    /// de choisir la case (`Choose`).
     pub fn equip(&mut self, it: &Item) -> Equipped {
         if it.item_class == "Jewels" {
             if self.jewels.contains(&it.raw) {
@@ -324,45 +391,18 @@ impl Gear {
             self.jewels.push(it.raw.clone());
             return Equipped::Jewel(self.jewels.len());
         }
-        let Some(kind) = kind_of(&it.item_class) else {
-            return Equipped::UnknownClass(it.item_class.clone());
-        };
-        if let Some((&slot, _)) = self.slots.iter().find(|(_, t)| **t == it.raw) {
+        let candidates = self.candidates(it);
+        // Déjà suivie : sauf pour une pièce qui peut avoir un double identique dans une autre
+        // case (deux dagues normales de même base…).
+        let twin = !Self::one_of_a_kind(it) && candidates.len() > 1;
+        if let Some((&slot, _)) = self.slots.iter().find(|(_, t)| **t == it.raw).filter(|_| !twin) {
             return Equipped::AlreadyThere(slot);
         }
-        let slot = match kind {
-            Kind::Single(Slot::Weapon) if dual_wieldable(&it.item_class) => self.one_hand_slot(self.set),
-            Kind::Single(s) => s.in_set(self.set),
-            Kind::TwoHanded => {
-                self.slots.remove(&Slot::Offhand.in_set(self.set));
-                Slot::Weapon.in_set(self.set)
-            }
-            Kind::Ring => {
-                // Case libre d'abord ; sinon on suppose que tu as remplacé le moins bon anneau.
-                match RINGS.iter().find(|s| !self.slots.contains_key(s)) {
-                    Some(&s) => s,
-                    None => *RINGS
-                        .iter()
-                        .min_by(|a, b| {
-                            let sa = self.item(**a).map(|i| compare::score(&i)).unwrap_or(0.0);
-                            let sb = self.item(**b).map(|i| compare::score(&i)).unwrap_or(0.0);
-                            sa.total_cmp(&sb)
-                        })
-                        .unwrap(),
-                }
-            }
-            Kind::Charm => {
-                // Chaque charme contre une menace précise : on remplace celui du même type.
-                let same = CHARMS.iter().find(|s| self.item(**s).is_some_and(|c| c.base == it.base));
-                match same.or_else(|| CHARMS.iter().find(|s| !self.slots.contains_key(s))) {
-                    Some(&s) => s,
-                    None => return Equipped::CharmsFull,
-                }
-            }
-        };
-        let replaced = self.item(slot).map(|old| old.title());
-        self.slots.insert(slot, it.raw.clone());
-        Equipped::Placed { slot, replaced }
+        match candidates.as_slice() {
+            [] => Equipped::UnknownClass(it.item_class.clone()),
+            [slot] => self.place(*slot, it),
+            many => Equipped::Choose(many.to_vec()),
+        }
     }
 
     /// Équipement suivi en Markdown (section de l'export du personnage) : les emplacements non
@@ -444,26 +484,38 @@ mod tests {
     }
 
     #[test]
-    fn rings_fill_then_replace_the_worse() {
+    fn rings_ask_which_slot_then_go_where_chosen() {
         let mut g = gear();
-        g.equip(&ring("Good", 60));
-        g.equip(&ring("Weak", 10));
-        let r = g.equip(&ring("New", 30));
-        assert_eq!(r, Equipped::Placed { slot: Slot::RingRight, replaced: Some("Weak (Iron Ring)".into()) });
+        let new = ring("New", 30);
+        assert_eq!(g.equip(&new), Equipped::Choose(vec![Slot::RingLeft, Slot::RingRight]));
+        assert!(g.slots.is_empty());
+        g.slots.insert(Slot::RingRight, ring("Weak", 10).raw);
+        assert_eq!(g.place(Slot::RingRight, &new), Equipped::Placed { slot: Slot::RingRight, replaced: Some("Weak (Iron Ring)".into()) });
+        // Déjà suivie : rien à choisir ; choisie ailleurs, elle y est déplacée.
+        assert_eq!(g.equip(&new), Equipped::AlreadyThere(Slot::RingRight));
+        assert_eq!(g.place(Slot::RingLeft, &new), Equipped::Placed { slot: Slot::RingLeft, replaced: None });
+        assert!(!g.slots.contains_key(&Slot::RingRight));
     }
 
     #[test]
-    fn second_dagger_goes_offhand_then_replaces_the_worse() {
-        let dagger = |name: &str, dmg: u32| {
-            item::parse(&format!("Item Class: Daggers\nRarity: Rare\n{name}\nGlass Shank\n--------\nPhysical Damage: {dmg}-{dmg}\nAttacks per Second: 1.50\n--------\nItem Level: 10\n")).unwrap()
-        };
+    fn dual_wield_asks_which_hand_and_offhand_drops_a_two_hander() {
+        let dagger = item::parse("Item Class: Daggers\nRarity: Rare\nNew\nGlass Shank\n--------\nPhysical Damage: 5-5\nAttacks per Second: 1.50\n--------\nItem Level: 10\n").unwrap();
         let mut g = gear();
-        assert_eq!(g.equip(&dagger("Good", 20)), Equipped::Placed { slot: Slot::Weapon, replaced: None });
-        assert_eq!(g.equip(&dagger("Weak", 5)), Equipped::Placed { slot: Slot::Offhand, replaced: None });
-        assert_eq!(g.equip(&dagger("New", 10)), Equipped::Placed { slot: Slot::Offhand, replaced: Some("Weak (Glass Shank)".into()) });
-        // Face à un bouclier, c'est la main droite qui change.
-        g.slots.insert(Slot::Offhand, "Item Class: Shields\nRarity: Normal\nBuckler\n".into());
-        assert!(matches!(g.equip(&dagger("Other", 3)), Equipped::Placed { slot: Slot::Weapon, .. }));
+        assert_eq!(g.equip(&dagger), Equipped::Choose(vec![Slot::Weapon, Slot::Offhand]));
+        assert!(Gear::fits(&dagger, Slot::Offhand2) && !Gear::fits(&dagger, Slot::RingLeft));
+        g.equip(&item::parse(DUSK_VIGIL).unwrap());
+        assert_eq!(g.place(Slot::Offhand, &dagger), Equipped::Placed { slot: Slot::Offhand, replaced: None });
+        assert!(!g.slots.contains_key(&Slot::Weapon));
+        // Deux dagues normales identiques : la seconde s'ajoute, la première ne bouge pas.
+        let plain = item::parse("Item Class: Daggers\nRarity: Normal\nGlass Shank\n--------\nPhysical Damage: 3-9\n").unwrap();
+        let mut h = gear();
+        h.place(Slot::Weapon, &plain);
+        assert_eq!(h.equip(&plain), Equipped::Choose(vec![Slot::Weapon, Slot::Offhand]));
+        h.place(Slot::Offhand, &plain);
+        assert!(h.slots.contains_key(&Slot::Weapon) && h.slots.contains_key(&Slot::Offhand));
+        // Une pièce à un seul emplacement y va sans question.
+        let wand = item::parse("Item Class: Wands\nRarity: Normal\nWithered Wand\n").unwrap();
+        assert_eq!(g.equip(&wand), Equipped::Placed { slot: Slot::Weapon, replaced: None });
     }
 
     #[test]
@@ -504,8 +556,8 @@ mod tests {
     #[test]
     fn export_lists_pieces_and_gaps() {
         let mut g = gear();
-        g.equip(&ring("Ring A", 30));
-        g.equip(&ring("Ring B", 40));
+        g.place(Slot::RingLeft, &ring("Ring A", 30));
+        g.place(Slot::RingRight, &ring("Ring B", 40));
         let text = g.export();
         assert!(text.contains("### Bague gauche\n\n```\nItem Class: Rings"));
         assert!(text.contains("### Bague droite"));
@@ -527,11 +579,14 @@ mod tests {
     }
 
     #[test]
-    fn charms_by_type() {
+    fn charms_choose_among_open_slots() {
         let mut g = gear();
         let stone = item::parse(STONE_CHARM).unwrap();
+        assert_eq!(g.equip(&stone), Equipped::Choose(CHARMS.to_vec()));
+        // Une seule case ouverte par la ceinture : pas de question.
+        g.equip(&item::parse(
+            "Item Class: Belts\nRarity: Rare\nTether\nRawhide Belt\n--------\nItem Level: 8\n--------\n{ Implicit Modifier — Charm }\nHas 1 Charm Slot",
+        ).unwrap());
         assert_eq!(g.equip(&stone), Equipped::Placed { slot: Slot::Charm1, replaced: None });
-        let stone2 = item::parse(&STONE_CHARM.replace("Lasts 3", "Lasts 5")).unwrap();
-        assert_eq!(g.equip(&stone2), Equipped::Placed { slot: Slot::Charm1, replaced: Some("Stone Charm".into()) });
     }
 }

@@ -60,7 +60,9 @@ cliquer pendant ce temps.)
 - **Regex marchands** (barre du bas) : copie une recherche faite d'après les mods que vise le
   build ; collée dans la recherche d'un marchand en jeu, elle allume les objets utiles.
 - **Ctrl+Alt+C** sur une pièce portée : elle rejoint l'équipement suivi, disposé comme l'écran
-  de personnage du jeu (survol = fiche, clic droit = ne plus suivre). Sur un joyau serti
+  de personnage du jeu (survol = fiche, clic droit = ne plus suivre). Une case dont le
+  détail est ouvert (clic sur la case) reçoit la pièce ; sinon, pour un anneau, un charme ou
+  une arme portable en main gauche, une fenêtre demande quelle case remplir. Sur un joyau serti
   (survolé dans l'arbre en jeu) : il rejoint les joyaux suivis.
 - **Talents** : ton arbre réel, lu dans le journal du jeu (chaque talent pris ou retiré y est
   écrit), face à celui du build : pris, à prendre (pointillé doré), pris hors build (rouge

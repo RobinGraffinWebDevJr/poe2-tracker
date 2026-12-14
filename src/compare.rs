@@ -624,7 +624,7 @@ pub fn compare_at(it: &Item, gear: &Gear, build: Option<(&str, &Step)>, item_bas
         _ => gear.set,
     };
     let worn = |s: Slot| gear.item(s).map(|i| (s, i));
-    // Double arme : face à la main choisie, sinon à celle que Ctrl+Alt+C remplacerait.
+    // Double arme : face à la main choisie, sinon à la plus faible des deux.
     let one_hand = (kind == Kind::Single(Slot::Weapon) && gear::dual_wieldable(&it.item_class)).then(|| match at {
         Some(a) if a == Slot::Offhand.in_set(set) => a,
         Some(_) => Slot::Weapon.in_set(set),
@@ -951,7 +951,12 @@ mod tests {
     fn gear_with(items: &[&str]) -> Gear {
         let mut g = Gear::load(Path::new("/nonexistent/gear.json"));
         for t in items {
-            g.equip(&item::parse(t).unwrap());
+            let it = item::parse(t).unwrap();
+            // Plusieurs cases possibles : la première libre, comme le ferait le joueur.
+            if let gear::Equipped::Choose(slots) = g.equip(&it) {
+                let free = slots.iter().copied().find(|s| !g.slots.contains_key(s)).unwrap_or(slots[0]);
+                g.place(free, &it);
+            }
         }
         g
     }

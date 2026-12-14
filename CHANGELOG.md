@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.20
+
+- Ctrl+Alt+C : la pièce va dans la case dont le détail est ouvert (clic sur la case), quelle que soit la pièce qu'elle tient. Sinon, pour un anneau, un charme ou une arme qui se porte aussi en main gauche (double dague…), une fenêtre montre les cases possibles avec ce qu'elles tiennent : un clic choisit, Échap annule. Le tracker ne devine plus la case à remplacer. Une pièce rare déjà suivie, au texte identique ligne à ligne, est déplacée dans la case choisie ; deux pièces normales identiques (deux dagues de même base) peuvent être suivies côte à côte.
+
 ## 0.9.19
 
 - Fenêtre : elle peut de nouveau être agrandie ou passer en plein écran sur un petit écran mis à l'échelle (portable 1920×1200 à 125 %). Sa taille minimale s'adapte à l'écran où elle se trouve, et une fenêtre plus grande que l'écran y est ramenée au lancement.

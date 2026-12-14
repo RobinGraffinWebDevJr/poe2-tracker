@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.20
+
+- Ctrl+Alt+C: the item goes into the slot whose detail is open (click on the slot), whatever it holds. Otherwise, for a ring, a charm or a weapon that can also go in the off hand (dual daggers…), a window shows the possible slots with what they hold: a click chooses, Esc cancels. The tracker no longer guesses which slot to replace. A rare item already tracked, with the exact same text line by line, is moved to the chosen slot; two identical normal items (two daggers of the same base) can be tracked side by side.
+
 ## 0.9.19
 
 - Window: it can be maximized or made fullscreen again on a small scaled screen (1920×1200 laptop at 125%). Its minimum size adapts to the screen it is on, and a window larger than the screen is brought back inside at launch.
