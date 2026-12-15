@@ -1,5 +1,5 @@
 {
- "patch": "0.5.5 (Return of the Ancients 0.5.x ; event league « Forbidden Rites » lancée le 2026-09-04). RePoE poe2 = 0.5.5.4.2. Campagne : Actes 1-4 + 3 Interludes (P1-P3). En 1.0, les interludes ont laissé place aux actes 5 et 6 : leurs récompenses sont retirées, celles des actes 5 et 6 restent à ajouter.",
+ "patch": "1.0 (league « Conquerors of Wraeclast »). Campagne : six actes, plus d'interludes. Actes 5 et 6 d'après les guides 1.0 de ConquestCapped, Outputlag et PoExile (décembre 2026).",
  "sources": [
   "https://repoe-fork.github.io/poe2/world_areas.json",
   "https://maxroll.gg/poe2/getting-started/permanent-stats-from-campaign",
@@ -13,7 +13,10 @@
   "https://gamerant.com/path-of-exile-2-all-permanent-bonus-act-4-interludes-poe2/",
   "https://timesaver.gg/tools/poe-2/ascendancy/points",
   "https://www.pathofexile.com/forum/view-thread/3932540",
-  "https://kami-labs.fr/en/path-of-exile-2/patch-notes-0-5-5-path-of-exile-2-forbidden-rites/"
+  "https://kami-labs.fr/en/path-of-exile-2/patch-notes-0-5-5-path-of-exile-2-forbidden-rites/",
+  "https://conquestcapped.com/guides/path-of-exile-2/permanent-stats/",
+  "https://outputlag.com/guides/path-of-exile-2-permanent-campaign-buffs-rewards-checklist/",
+  "https://poexile.com/campaign/"
  ],
  "rewards": [
   {
@@ -362,6 +365,95 @@
    "importance": "recommended",
    "what_en": "Abandoned Prison: Goddess of Justice statue",
    "reward_en": "+30% Life or Mana Recovery from Flasks (changeable)"
+  },
+  {
+   "id": "a5_life_vial",
+   "act": 5,
+   "areas": [
+    "G5_3_1",
+    "G5_town"
+   ],
+   "zone": "The Cisterns / The Hideaway",
+   "what": "Cisterns : détruire les nids de cafards de la roue à aubes, puis utiliser le Mysterious Vial remis par Elwynian (Hideaway)",
+   "reward": "+5% maximum Life",
+   "kind": "life",
+   "importance": "must",
+   "what_en": "Cisterns: destroy the Roach Nests on the Waterwheel, then use the Mysterious Vial from Elwynian (Hideaway)",
+   "reward_en": "+5% maximum Life"
+  },
+  {
+   "id": "a5_passive_thrax",
+   "act": 5,
+   "areas": [
+    "G5_6",
+    "G5_5",
+    "G5_town"
+   ],
+   "zone": "The Grand Arena / The Hideaway",
+   "what": "Grand Arena (zone optionnelle) : tuer Thrax, Cyclops of Trarthus, puis parler à Cedrus ou Elwynian (Book of Specialisation)",
+   "reward": "+2 Passive Skill Points",
+   "kind": "passive",
+   "importance": "must",
+   "what_en": "Grand Arena (optional zone): kill Thrax, Cyclops of Trarthus, then talk to Cedrus or Elwynian (Book of Specialisation)",
+   "reward_en": "+2 Passive Skill Points"
+  },
+  {
+   "id": "a5_spirit_gemcrust",
+   "act": 5,
+   "areas": [
+    "G5_8_2"
+   ],
+   "zone": "Blighted Crypt",
+   "what": "Blighted Crypt (zone optionnelle) : détruire le Heart of the Blight, puis consommer le Gemcrust Skull",
+   "reward": "+40 Spirit",
+   "kind": "spirit",
+   "importance": "must",
+   "what_en": "Blighted Crypt (optional zone): destroy the Heart of the Blight, then consume the Gemcrust Skull",
+   "reward_en": "+40 Spirit"
+  },
+  {
+   "id": "a5_passive_armando",
+   "act": 5,
+   "areas": [
+    "G5_4"
+   ],
+   "zone": "Den of Pleasure",
+   "what": "Den of Pleasure (zone optionnelle) : tuer Armando, the Showman (Book of Specialisation)",
+   "reward": "+2 Passive Skill Points",
+   "kind": "passive",
+   "importance": "must",
+   "what_en": "Den of Pleasure (optional zone): kill Armando, the Showman (Book of Specialisation)",
+   "reward_en": "+2 Passive Skill Points"
+  },
+  {
+   "id": "a6_passive_oriana",
+   "act": 6,
+   "areas": [
+    "G6_5"
+   ],
+   "zone": "Oriana's Dream",
+   "what": "Oriana's Dream : tuer Oriana, the Fractured (Book of Specialisation, il peut mettre un moment à tomber)",
+   "reward": "+2 Passive Skill Points",
+   "kind": "passive",
+   "importance": "story",
+   "what_en": "Oriana's Dream: kill Oriana, the Fractured (Book of Specialisation, it can take a moment to drop)",
+   "reward_en": "+2 Passive Skill Points"
+  },
+  {
+   "id": "a6_passive_beast",
+   "act": 6,
+   "areas": [
+    "G6_6_2",
+    "G6_6_1",
+    "G6_town"
+   ],
+   "zone": "Nexus of Nightmare",
+   "what": "Nexus of Nightmare : tuer The Beast, puis parler à Doryani ; utiliser le Book of Specialisation (clic droit) avant l'endgame",
+   "reward": "+2 Passive Skill Points",
+   "kind": "passive",
+   "importance": "story",
+   "what_en": "Nexus of Nightmare: kill The Beast, then talk to Doryani; use the Book of Specialisation (right click) before the endgame",
+   "reward_en": "+2 Passive Skill Points"
   }
  ]
 }

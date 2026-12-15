@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.22
+
+- Route: the permanent rewards of acts 5 and 6 are in. Act 5: +5% life (Mysterious Vial, Cisterns), +40 Spirit (Gemcrust Skull, Blighted Crypt), +2 passive points from Thrax (Grand Arena) and from Armando (Den of Pleasure). Act 6: +2 points from Oriana and from The Beast. The Spirit and life count in the stats.
+
 ## 0.9.21
 
 - 1.0 six-act campaign: acts 5 and 6 are tracked as acts (before, act 5 was taken for the interludes and act 6 for the endgame). Resistance penalty: -40% in act 5, -50% in act 6, -60% in the endgame. A character already in the endgame stays there. The interlude rewards, which no longer exist, are removed from the route; those of acts 5 and 6 are not there yet.

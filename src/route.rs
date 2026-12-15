@@ -66,7 +66,7 @@ pub struct Bonuses {
 }
 
 /// Récompenses fixes et leur effet, au format des lignes du jeu.
-const FIXED: [(&str, &str); 7] = [
+const FIXED: [(&str, &str); 9] = [
     ("a1_res_beira", "+10% to Cold Resistance"),
     ("a2_res_garukhan", "+10% to Lightning Resistance"),
     ("a3_res_blackjaw", "+10% to Fire Resistance"),
@@ -74,6 +74,8 @@ const FIXED: [(&str, &str); 7] = [
     ("a3_spirit_ignagduk", "+30 to Spirit"),
     ("a1_life_candlemass", "+20 to maximum Life"),
     ("a4_mana_silent_hall", "5% increased maximum Mana"),
+    ("a5_spirit_gemcrust", "+40 to Spirit"),
+    ("a5_life_vial", "5% increased maximum Life"),
 ];
 
 static RES_PICK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\+(\d+)% to (Fire|Cold|Lightning|all Elemental) Resistances?").unwrap());

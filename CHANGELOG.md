@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.22
+
+- Route : les récompenses permanentes des actes 5 et 6 y sont. Acte 5 : +5 % de vie (Mysterious Vial, Cisterns), +40 d'esprit (Gemcrust Skull, Blighted Crypt), +2 points de passif sur Thrax (Grand Arena) et sur Armando (Den of Pleasure). Acte 6 : +2 points sur Oriana et sur The Beast. L'esprit et la vie comptent dans les caractéristiques.
+
 ## 0.9.21
 
 - Campagne 1.0 en six actes : les actes 5 et 6 sont suivis comme des actes (avant, l'acte 5 était pris pour les interludes et l'acte 6 pour l'endgame). Pénalité de résistances : -40 % à l'acte 5, -50 % à l'acte 6, -60 % en endgame. Un personnage déjà en endgame le reste. Les récompenses des interludes, qui n'existent plus, sont retirées de la route ; celles des actes 5 et 6 n'y sont pas encore.
