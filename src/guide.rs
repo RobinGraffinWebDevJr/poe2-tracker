@@ -653,11 +653,11 @@ pub fn load_steps(files: &[PathBuf], catalog: &Catalog) -> Vec<Step> {
 }
 
 /// Pendant la campagne : l'étape de l'acte, ou la tranche de niveaux qui contient le niveau.
-/// En endgame (acte 6) : l'étape d'endgame choisie (`endgame_step`, à partir de 1), sinon la
+/// En endgame (`logwatch::ENDGAME`) : l'étape d'endgame choisie (`endgame_step`, à partir de 1), sinon la
 /// dernière tranche de niveaux.
 pub fn step_for(steps: &[Step], act: u32, endgame_step: u32, level: u32) -> Option<&Step> {
     let ranged: Vec<(&Step, (u32, u32))> = steps.iter().filter_map(|s| Some((s, level_range(&s.label)?))).collect();
-    if act > 5 {
+    if act >= crate::logwatch::ENDGAME {
         let endgame = endgame_steps(steps);
         if !endgame.is_empty() {
             return Some(endgame[(endgame_step.max(1) as usize - 1).min(endgame.len() - 1)]);
@@ -800,16 +800,16 @@ mod tests {
     fn steps_and_levels() {
         let steps = vec![step("Act 1", &[("Contagion", 1), ("Bonestorm", 15)]), step("Act 2", &[("Ice Nova", 1)])];
         assert_eq!(step_for(&steps, 1, 1, 1).unwrap().label, "Act 1");
-        assert!(step_for(&steps, 6, 1, 70).is_none());
+        assert!(step_for(&steps, crate::logwatch::ENDGAME, 1, 70).is_none());
         // Build découpé par niveaux : la tranche du niveau, la dernière au-delà.
         let by_level = vec![step("Niv. 1-21", &[]), step("Niv. 22-45", &[])];
         assert_eq!(step_for(&by_level, 2, 1, 30).unwrap().label, "Niv. 22-45");
-        assert_eq!(step_for(&by_level, 6, 1, 80).unwrap().label, "Niv. 22-45");
+        assert_eq!(step_for(&by_level, crate::logwatch::ENDGAME, 1, 80).unwrap().label, "Niv. 22-45");
         // Campagne par niveaux puis variantes d'endgame au choix.
         let ulf = vec![step("Niv. 1-21", &[]), step("Niv. 22+", &[]), step("BUDGET", &[]), step("GIGA Olrovasara", &[])];
         assert_eq!(step_for(&ulf, 4, 1, 60).unwrap().label, "Niv. 22+");
-        assert_eq!(step_for(&ulf, 6, 2, 80).unwrap().label, "GIGA Olrovasara");
-        assert_eq!(step_for(&ulf, 6, 9, 80).unwrap().label, "GIGA Olrovasara");
+        assert_eq!(step_for(&ulf, crate::logwatch::ENDGAME, 2, 80).unwrap().label, "GIGA Olrovasara");
+        assert_eq!(step_for(&ulf, crate::logwatch::ENDGAME, 9, 80).unwrap().label, "GIGA Olrovasara");
         assert_eq!(new_at_level(&steps[0], 14, 15), vec!["aptitude Bonestorm"]);
         let diff = diff_steps(Some(&steps[0]), &steps[1], &Catalog::default());
         assert_eq!(diff, vec!["Nouvelles aptitudes : Ice Nova", "Aptitudes abandonnées : Contagion, Bonestorm"]);

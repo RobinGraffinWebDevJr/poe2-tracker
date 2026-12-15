@@ -53,9 +53,15 @@ static ACT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^G(\d)_").unwrap());
 static INTERLUDE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^P\d_").unwrap());
 const SESSION_START: &str = "***** LOG FILE OPENING *****";
 
-/// Acte de campagne d'après le code de zone : G1–G4 = actes, P1–P3 = interludes
-/// (« acte 5 » des guides), cartes et ville de l'endgame = 6. `None` pour les zones qui ne
-/// disent rien de la progression (repaires réclamables dès la campagne, Sanctum…).
+/// Dernier acte de la campagne (1.0 : six actes, plus d'interludes).
+pub const LAST_ACT: u32 = 6;
+/// Progression « endgame » : cartes et ville de l'endgame, après le dernier acte.
+pub const ENDGAME: u32 = LAST_ACT + 1;
+
+/// Acte de campagne d'après le code de zone : G1–G6 = actes, cartes et ville de l'endgame =
+/// `ENDGAME`. Les interludes d'avant la 1.0 (P1–P3), joués après l'acte 4, comptent comme
+/// l'acte 5. `None` pour les zones qui ne disent rien de la progression (repaires réclamables
+/// dès la campagne, Sanctum…).
 pub fn act_of(code: &str) -> Option<u32> {
     if let Some(c) = ACT.captures(code) {
         return c[1].parse().ok();
@@ -66,7 +72,7 @@ pub fn act_of(code: &str) -> Option<u32> {
     if code.contains("Hideout") {
         return None;
     }
-    (code.starts_with("Map") || code.starts_with("G_Endgame")).then_some(6)
+    (code.starts_with("Map") || code.starts_with("G_Endgame")).then_some(ENDGAME)
 }
 
 pub fn parse_line(raw: &str) -> Option<Event> {
@@ -277,7 +283,9 @@ mod tests {
     #[test]
     fn acts() {
         assert_eq!(act_of("P2_Town"), Some(5));
-        assert_eq!(act_of("MapCanyon"), Some(6));
+        assert_eq!(act_of("G5_town"), Some(5));
+        assert_eq!(act_of("G6_1"), Some(6));
+        assert_eq!(act_of("MapCanyon"), Some(ENDGAME));
         assert_eq!(act_of("MapHideoutShoreline_Claimable"), None);
         assert_eq!(act_of("Sanctum_3_Foyer_3"), None);
     }

@@ -84,6 +84,26 @@ struct State {
     /// Joueurs vus rejoindre ou quitter la zone : des coéquipiers, jamais nos personnages.
     #[serde(default)]
     party: BTreeSet<String>,
+    /// Actes comptés comme en 1.0 (six actes, endgame à `logwatch::ENDGAME`). Avant, l'endgame
+    /// valait 6 : voir `State::to_six_acts`.
+    #[serde(default)]
+    six_acts: bool,
+}
+
+impl State {
+    /// Reprend un état d'avant la 1.0, où l'acte 6 voulait dire l'endgame : un personnage à 6
+    /// passe en endgame, sauf s'il a été vu en dernier dans une zone de l'acte 6.
+    fn to_six_acts(&mut self) {
+        if self.six_acts {
+            return;
+        }
+        for c in self.characters.values_mut() {
+            if c.max_act >= logwatch::LAST_ACT && c.last_area.as_deref().and_then(logwatch::act_of) != Some(logwatch::LAST_ACT) {
+                c.max_act = logwatch::ENDGAME;
+            }
+        }
+        self.six_acts = true;
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -138,7 +158,8 @@ pub struct Coach {
 
 impl Coach {
     pub fn new(steps: Vec<Step>, catalog: Catalog, path: PathBuf) -> Coach {
-        let state = std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        let mut state: State = std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        state.to_six_acts();
         Coach { steps, route: route::load(), catalog, state, path, zone: None, area: None, last_act: None, deaths_here: 0, live: false, confirmed: false, awaiting_login: false, attributing: true, maps: BTreeMap::new(), clock: None }
     }
 
@@ -709,6 +730,26 @@ mod tests {
 
     fn level(n: u32) -> Event {
         Event::Level { character: "Juliana".into(), class: "Sorceress".into(), level: n }
+    }
+
+    #[test]
+    fn old_endgame_becomes_endgame_but_act_six_stays() {
+        let mut c = coach();
+        c.handle(&level(80));
+        let mut state = State::default();
+        let mut ch = c.character().unwrap().1.clone();
+        for (name, act, area) in [("Map", 6, "MapCanyon"), ("Hideout", 6, "HideoutShrine"), ("Six", 6, "G6_1"), ("Five", 5, "G5_town")] {
+            ch.max_act = act;
+            ch.last_area = Some(area.into());
+            state.characters.insert(name.into(), ch.clone());
+        }
+        state.to_six_acts();
+        let act = |s: &State, n: &str| s.characters[n].max_act;
+        assert_eq!(["Map", "Hideout", "Six", "Five"].map(|n| act(&state, n)), [logwatch::ENDGAME, logwatch::ENDGAME, 6, 5]);
+        // Une seule fois : un personnage arrivé à l'acte 6 ensuite y reste.
+        state.characters.get_mut("Five").unwrap().max_act = 6;
+        state.to_six_acts();
+        assert_eq!(act(&state, "Five"), 6);
     }
 
     #[test]

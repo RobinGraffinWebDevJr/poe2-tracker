@@ -42,7 +42,7 @@ pub fn place(code: &str) -> Place {
     if code.contains("Hideout") || code == "G_Endgame_Town" {
         return Place::Safe;
     }
-    if logwatch::act_of(code).is_some_and(|a| a <= 5) {
+    if logwatch::act_of(code).is_some_and(|a| a <= logwatch::LAST_ACT) {
         return Place::Campaign;
     }
     if code.starts_with("Map") || code.starts_with("ExpeditionLogBook") {

@@ -1,5 +1,5 @@
 {
- "patch": "0.5.5 (Return of the Ancients 0.5.x ; event league « Forbidden Rites » lancée le 2026-09-04). RePoE poe2 = 0.5.5.4.2. Campagne : Actes 1-4 + 3 Interludes (P1-P3), pas d'acte 5/6 (prévus pour 1.0).",
+ "patch": "0.5.5 (Return of the Ancients 0.5.x ; event league « Forbidden Rites » lancée le 2026-09-04). RePoE poe2 = 0.5.5.4.2. Campagne : Actes 1-4 + 3 Interludes (P1-P3). En 1.0, les interludes ont laissé place aux actes 5 et 6 : leurs récompenses sont retirées, celles des actes 5 et 6 restent à ajouter.",
  "sources": [
   "https://repoe-fork.github.io/poe2/world_areas.json",
   "https://maxroll.gg/poe2/getting-started/permanent-stats-from-campaign",
@@ -362,118 +362,6 @@
    "importance": "recommended",
    "what_en": "Abandoned Prison: Goddess of Justice statue",
    "reward_en": "+30% Life or Mana Recovery from Flasks (changeable)"
-  },
-  {
-   "id": "p1_passive_oswin",
-   "act": 5,
-   "areas": [
-    "P1_5"
-   ],
-   "zone": "Wolvenhold",
-   "what": "Wolvenhold : tuer Oswin, the Dread Warden (Warden's Ledger)",
-   "reward": "+2 Passive Skill Points",
-   "kind": "passive",
-   "importance": "must",
-   "what_en": "Wolvenhold: kill Oswin, the Dread Warden (Warden's Ledger)",
-   "reward_en": "+2 Passive Skill Points"
-  },
-  {
-   "id": "p2_passive_akthi_anundr",
-   "act": 5,
-   "areas": [
-    "P2_1"
-   ],
-   "zone": "The Khari Crossing",
-   "what": "Khari Crossing : tuer Akthi & Anundr, puis parler à Risu",
-   "reward": "+2 Passive Skill Points",
-   "kind": "passive",
-   "importance": "must",
-   "what_en": "Khari Crossing: kill Akthi & Anundr, then talk to Risu",
-   "reward_en": "+2 Passive Skill Points"
-  },
-  {
-   "id": "p2_life_molten_gift",
-   "act": 5,
-   "areas": [
-    "P2_1"
-   ],
-   "zone": "The Khari Crossing",
-   "what": "Skullmaw Stairway (sous-zone de Khari Crossing) : Molten Shrine → Molten One's Gift",
-   "reward": "+5% maximum Life",
-   "kind": "life",
-   "importance": "must",
-   "what_en": "Skullmaw Stairway (sub-zone of Khari Crossing): Molten Shrine → Molten One's Gift",
-   "reward_en": "+5% maximum Life"
-  },
-  {
-   "id": "p2_boon_qimah",
-   "act": 5,
-   "areas": [
-    "P2_6"
-   ],
-   "zone": "Qimah",
-   "what": "Qimah : activer un des Seven Pillars (Orbala)",
-   "reward": "Choix modifiable (+5% all Elemental Resistances, +5 attributs, +3% vitesse…) ; éviter le pilier +5% XP",
-   "kind": "resist|attribute",
-   "importance": "recommended",
-   "what_en": "Qimah: activate one of the Seven Pillars (Orbala)",
-   "reward_en": "Changeable choice (+5% all Elemental Resistances, +5 attributes, +3% speed…); avoid the +5% XP pillar"
-  },
-  {
-   "id": "p3_spirit_lythara",
-   "act": 5,
-   "areas": [
-    "P3_2"
-   ],
-   "zone": "Kriar Village",
-   "what": "Kriar Village : tuer Lythara, the Wayward Spear (Gemcrust Skull)",
-   "reward": "+40 Spirit",
-   "kind": "spirit",
-   "importance": "must",
-   "what_en": "Kriar Village: kill Lythara, the Wayward Spear (Gemcrust Skull)",
-   "reward_en": "+40 Spirit"
-  },
-  {
-   "id": "p3_passive_yeti",
-   "act": 5,
-   "areas": [
-    "P3_4"
-   ],
-   "zone": "Howling Caves",
-   "what": "Howling Caves : tuer The Abominable Yeti (book via Hilda selon un guide)",
-   "reward": "+2 Passive Skill Points",
-   "kind": "passive",
-   "importance": "must",
-   "what_en": "Howling Caves: kill The Abominable Yeti (book via Hilda according to one guide)",
-   "reward_en": "+2 Passive Skill Points"
-  },
-  {
-   "id": "p3_unique_madox",
-   "act": 5,
-   "areas": [
-    "P3_5"
-   ],
-   "zone": "Kriar Peaks",
-   "what": "Kriar Peaks : parler à Elder Madox",
-   "reward": "Un objet unique gratuit (au choix)",
-   "kind": "other",
-   "importance": "recommended",
-   "what_en": "Kriar Peaks: talk to Elder Madox",
-   "reward_en": "A free unique item (your pick)"
-  },
-  {
-   "id": "end_passive_hooded_one",
-   "act": 5,
-   "areas": [
-    "G4_town"
-   ],
-   "zone": "Kingsmarch",
-   "what": "Après les 3 interludes : parler au Hooded One à Kingsmarch (Siege of Oriath)",
-   "reward": "+2 Passive Skill Points (Book of Specialisation)",
-   "kind": "passive",
-   "importance": "must",
-   "what_en": "After the 3 interludes: talk to the Hooded One in Kingsmarch (Siege of Oriath)",
-   "reward_en": "+2 Passive Skill Points (Book of Specialisation)"
   }
  ]
 }

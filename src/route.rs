@@ -55,7 +55,7 @@ pub fn load() -> Vec<Reward> {
 
 /// Ce que les récompenses obtenues sur la route ajoutent au personnage, quand elles sont sûres :
 /// résistances des boss (feu, froid, foudre) et emplacement de charme. Les récompenses au choix
-/// (tatouages, bénédiction de Qimah) ne disent pas ce qui a été pris : non comptées.
+/// (tatouages) ne disent pas ce qui a été pris : non comptées.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Bonuses {
     pub resistances: [f64; 3],
@@ -66,22 +66,20 @@ pub struct Bonuses {
 }
 
 /// Récompenses fixes et leur effet, au format des lignes du jeu.
-const FIXED: [(&str, &str); 9] = [
+const FIXED: [(&str, &str); 7] = [
     ("a1_res_beira", "+10% to Cold Resistance"),
     ("a2_res_garukhan", "+10% to Lightning Resistance"),
     ("a3_res_blackjaw", "+10% to Fire Resistance"),
     ("a1_spirit_king_mists", "+30 to Spirit"),
     ("a3_spirit_ignagduk", "+30 to Spirit"),
-    ("p3_spirit_lythara", "+40 to Spirit"),
     ("a1_life_candlemass", "+20 to maximum Life"),
     ("a4_mana_silent_hall", "5% increased maximum Mana"),
-    ("p2_life_molten_gift", "5% increased maximum Life"),
 ];
 
 static RES_PICK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\+(\d+)% to (Fire|Cold|Lightning|all Elemental) Resistances?").unwrap());
 
 /// `picks` : ce que le joueur a reçu pour chaque récompense au choix (texte du journal) ; les
-/// résistances choisies (tatouages, bénédiction) s'ajoutent à celles des boss.
+/// résistances choisies (tatouages) s'ajoutent à celles des boss.
 pub fn bonuses(done: &BTreeSet<String>, picks: &BTreeMap<String, Vec<String>>) -> Bonuses {
     let mut b = Bonuses::default();
     for text in picks.values().flatten() {
@@ -148,21 +146,11 @@ pub fn match_received<'a>(rewards: &'a [Reward], done: &BTreeSet<String>, area: 
 }
 
 /// Options d'une récompense modifiable (on peut retourner changer son choix) : libellé court
-/// (bout de ligne de la route) et texte du jeu. Le journal annonce certains choix ; les
-/// bénédictions de Qimah, jamais.
+/// (bout de ligne de la route) et texte du jeu.
 pub fn modifiable_options(id: &str) -> &'static [(&'static str, &'static str)] {
     match id {
         "a2_charm_relics" => &[(tkey!("Charges"), "30% increased Charm Charges gained"), (tkey!("Durée"), "30% increased Charm Effect Duration")],
         "a4_flask_goddess" => &[(tkey!("Vie"), "30% increased Life Recovery from Flasks"), (tkey!("Mana"), "30% increased Mana Recovery from Flasks")],
-        "p2_boon_qimah" => &[
-            (tkey!("Rés. élémentaires"), "+5% to all Elemental Resistances"),
-            (tkey!("Attributs"), "+5 to all Attributes"),
-            (tkey!("Défenses"), "15% increased Global Defences"),
-            (tkey!("Recharge"), "12% increased Cooldown Recovery Rate"),
-            (tkey!("Présence"), "20% increased Presence Area of Effect"),
-            (tkey!("Vitesse"), "3% increased Movement Speed"),
-            (tkey!("Expérience"), "5% increased Experience gain"),
-        ],
         _ => &[],
     }
 }

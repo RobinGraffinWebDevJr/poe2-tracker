@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.21
+
+- Campagne 1.0 en six actes : les actes 5 et 6 sont suivis comme des actes (avant, l'acte 5 était pris pour les interludes et l'acte 6 pour l'endgame). Pénalité de résistances : -40 % à l'acte 5, -50 % à l'acte 6, -60 % en endgame. Un personnage déjà en endgame le reste. Les récompenses des interludes, qui n'existent plus, sont retirées de la route ; celles des actes 5 et 6 n'y sont pas encore.
+
 ## 0.9.20
 
 - Ctrl+Alt+C : la pièce va dans la case dont le détail est ouvert (clic sur la case), quelle que soit la pièce qu'elle tient. Sinon, pour un anneau, un charme ou une arme qui se porte aussi en main gauche (double dague…), une fenêtre montre les cases possibles avec ce qu'elles tiennent : un clic choisit, Échap annule. Le tracker ne devine plus la case à remplacer. Une pièce rare déjà suivie, au texte identique ligne à ligne, est déplacée dans la case choisie ; deux pièces normales identiques (deux dagues de même base) peuvent être suivies côte à côte.

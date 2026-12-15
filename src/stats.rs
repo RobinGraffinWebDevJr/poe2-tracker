@@ -384,15 +384,11 @@ fn local_defences(base: [f64; 3], mods: &[String]) -> [f64; 3] {
 }
 
 /// Pénalité de résistances élémentaires selon la progression : -10 % par acte à partir de
-/// l'acte 2 jusqu'à l'acte 4, puis selon le niveau de zone dans les interludes (le niveau du
-/// personnage en tient lieu), -60 % dans l'endgame. Avec ce qui l'explique.
-pub fn res_penalty(max_act: u32, level: u32) -> (f64, String) {
+/// l'acte 2, jusqu'à -50 % à l'acte 6, puis -60 % dans l'endgame. Avec ce qui l'explique.
+pub fn res_penalty(max_act: u32) -> (f64, String) {
     match max_act {
         0 | 1 => (0.0, tr!("acte 1").into()),
-        2..=4 => (-10.0 * (max_act - 1) as f64, tr!("acte {act}", act = max_act)),
-        5 if level < 54 => (-30.0, tr!("interludes").into()),
-        5 if level < 60 => (-40.0, tr!("interludes, zones 54-59").into()),
-        5 if level < 65 => (-50.0, tr!("interludes, zones 60-64").into()),
+        2..=crate::logwatch::LAST_ACT => (-10.0 * (max_act - 1) as f64, tr!("acte {act}", act = max_act)),
         _ => (-60.0, tr!("endgame").into()),
     }
 }
@@ -939,9 +935,10 @@ mod tests {
 
     #[test]
     fn penalties() {
-        assert_eq!(res_penalty(1, 10).0, 0.0);
-        assert_eq!(res_penalty(3, 40).0, -20.0);
-        assert_eq!(res_penalty(5, 57).0, -40.0);
-        assert_eq!(res_penalty(6, 70).0, -60.0);
+        assert_eq!(res_penalty(1).0, 0.0);
+        assert_eq!(res_penalty(3).0, -20.0);
+        assert_eq!(res_penalty(5).0, -40.0);
+        assert_eq!(res_penalty(6).0, -50.0);
+        assert_eq!(res_penalty(crate::logwatch::ENDGAME).0, -60.0);
     }
 }

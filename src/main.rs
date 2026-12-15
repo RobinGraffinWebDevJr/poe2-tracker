@@ -2001,11 +2001,10 @@ impl App {
         }
     }
 
-        /// Où en est un personnage : acte, interludes ou endgame.
+    /// Où en est un personnage : acte ou endgame.
     fn progress_text(ch: &coach::CharState) -> String {
         match ch.max_act {
-            6.. => tr!("endgame").to_string(),
-            5 => tr!("interludes").to_string(),
+            logwatch::ENDGAME.. => tr!("endgame").to_string(),
             act => tr!("acte {act}", act),
         }
     }
@@ -2509,7 +2508,7 @@ impl App {
         // s'affiche en aperçu (verdicts, étoiles, recommandations), sans rien enregistrer.
         let all_steps: Vec<String> = self.coach.as_ref().map(|c| c.steps.iter().map(|s| s.label.clone()).collect()).unwrap_or_default();
         let progress = self.coach.as_ref().and_then(|c| c.judging_step()).map(|s| s.label.clone());
-        let in_endgame = self.coach.as_ref().and_then(|c| c.character()).is_some_and(|(_, s)| s.max_act > 5);
+        let in_endgame = self.coach.as_ref().and_then(|c| c.character()).is_some_and(|(_, s)| s.max_act >= logwatch::ENDGAME);
         let shown_step = self.step_preview.clone().or(progress.clone());
 
         // Les listes présentes se partagent toute la largeur de la barre, chacune selon sa part.
@@ -4858,8 +4857,7 @@ impl App {
         let (act, items) = c.reminders();
         let label = match act {
             0 => tr!("ROUTE DE LEVELING").to_string(),
-            5 => tr!("ROUTE — INTERLUDES").to_string(),
-            a if a > 5 => tr!("ROUTE — CAMPAGNE TERMINÉE").to_string(),
+            a if a >= logwatch::ENDGAME => tr!("ROUTE — CAMPAGNE TERMINÉE").to_string(),
             a => tr!("ROUTE — ACTE {act}", act = a),
         };
         ui::section_header(ui, &label, None, |ui| {
@@ -4873,7 +4871,7 @@ impl App {
             if items.is_empty() {
                 let empty = match act {
                     0 => tr!("Elle s'affichera dès que le journal du jeu aura nommé ton personnage."),
-                    a if a > 5 => tr!("Rien de la campagne n'a été oublié."),
+                    a if a >= logwatch::ENDGAME => tr!("Rien de la campagne n'a été oublié."),
                     _ => tr!("Rien à signaler pour cet acte."),
                 };
                 ui.label(RichText::new(empty).color(Color32::GRAY));
@@ -4886,7 +4884,7 @@ impl App {
                     if !first {
                         ui.add_space(8.0);
                     }
-                    let title = if r.act == 5 { tr!("INTERLUDES").to_string() } else { tr!("ACTE {act}", act = r.act) };
+                    let title = tr!("ACTE {act}", act = r.act);
                     ui.label(RichText::new(title).color(ui::GOLD_DIM).small().strong());
                     done_act = Some(r.act);
                 }
@@ -4927,8 +4925,7 @@ impl App {
                         ui.label(RichText::new(tr!("build ·")).color(ui::GOLD_DIM).small());
                     }
                     if behind && !done {
-                        // L'« acte 5 » de la route, ce sont les interludes.
-                        let when = if r.act == 5 { tr!("interludes").to_string() } else { tr!("acte {act}", act = r.act) };
+                        let when = tr!("acte {act}", act = r.act);
                         ui.label(RichText::new(when).color(Color32::from_rgb(200, 150, 100)).small().italics());
                     }
                     // Récompense modifiable : libellé court au bout de la ligne (orange tant que le
@@ -4965,7 +4962,7 @@ impl App {
                     };
                     ui.label(RichText::new(importance).color(Color32::GRAY).small());
                     if behind && !done {
-                        let when = if r.act == 5 { tr!("Oubliée aux interludes").to_string() } else { tr!("Oubliée à l'acte {act}", act = r.act) };
+                        let when = tr!("Oubliée à l'acte {act}", act = r.act);
                         ui.label(RichText::new(when).color(Color32::from_rgb(200, 150, 100)).small().italics());
                     }
                     // Ce que le joueur a pris (lu dans le journal du jeu).
@@ -5199,7 +5196,7 @@ impl App {
         let build_jewels: Vec<views::TreeJewel> = label.map(|l| self.tree_jewels(&l)).unwrap_or_default();
         let catalog = self.augments.get();
         let character = self.coach.as_ref().and_then(|c| c.character()).map(|(_, ch)| ch.clone());
-        let penalty = character.as_ref().map(|ch| stats::res_penalty(ch.max_act, ch.level)).unwrap_or((0.0, tr!("acte 1").into()));
+        let penalty = character.as_ref().map(|ch| stats::res_penalty(ch.max_act)).unwrap_or((0.0, tr!("acte 1").into()));
         let level = character.as_ref().map(|ch| ch.level);
         let class = character.as_ref().map(|ch| ch.class.clone()).unwrap_or_default();
         let quests = self.quest_bonuses();

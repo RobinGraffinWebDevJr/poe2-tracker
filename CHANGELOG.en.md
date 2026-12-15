@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.21
+
+- 1.0 six-act campaign: acts 5 and 6 are tracked as acts (before, act 5 was taken for the interludes and act 6 for the endgame). Resistance penalty: -40% in act 5, -50% in act 6, -60% in the endgame. A character already in the endgame stays there. The interlude rewards, which no longer exist, are removed from the route; those of acts 5 and 6 are not there yet.
+
 ## 0.9.20
 
 - Ctrl+Alt+C: the item goes into the slot whose detail is open (click on the slot), whatever it holds. Otherwise, for a ring, a charm or a weapon that can also go in the off hand (dual daggers…), a window shows the possible slots with what they hold: a click chooses, Esc cancels. The tracker no longer guesses which slot to replace. A rare item already tracked, with the exact same text line by line, is moved to the chosen slot; two identical normal items (two daggers of the same base) can be tracked side by side.
