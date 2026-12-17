@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.18
+
+- New **Armies** tab for the Conquerors of Wraeclast league: the troops of each side (Ezomytes, Maraketh, Karui, then the Sanguar and the factionless troops you fight) with power, life, damage, tags, properties and weaknesses; the **buildings** tree (what each recruits or trains, its cost, and the total supplies to get each troop); a **Counters** view that ranks your troops against a chosen enemy, using the game's multipliers (elemental weaknesses, troops effective against Undead, Beasts or Humans, shields against ranged fire, intangible troops, daze); and support **Combos** (heals, bonuses to adjacent or aligned allies). The data and the troop and building images are read from your game files, like the Atlas and the passive icons, then cached.
+
 ## 0.9.17
 
 - Builds: **DeepL translation** of the author's texts into French (Guide tab, French interface only). Paste your DeepL API key in Settings › General › Translation (a button checks it and shows your quota), then use "Translate with DeepL" in the Guide. Formatting, links and game pills are kept; each text is translated only once (kept on disk) to spare your quota.
