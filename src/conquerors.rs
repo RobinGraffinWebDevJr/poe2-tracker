@@ -282,10 +282,10 @@ pub fn matchup(attacker: &Troop, defender: &Troop) -> Matchup {
         let label = tr_dyn(element_label(e));
         if defender.has_resist(&format!("{e}Vulnerable")) {
             mult *= VULNERABLE;
-            notes.push(Note { good: true, text: tr!("{n} contre sa faiblesse ({e})", n = "×2", e = label) });
+            notes.push(Note { good: true, text: tr!("{n} : la cible est vulnérable ({e})", n = crate::i18n::decimal("×2".to_string()), e = label) });
         } else if defender.has_resist(&format!("{e}Resistant")) {
             mult *= RESISTANT;
-            notes.push(Note { good: false, text: tr!("{n} : il résiste ({e})", n = "×0,5", e = label) });
+            notes.push(Note { good: false, text: tr!("{n} : la cible résiste ({e})", n = crate::i18n::decimal("×0.5".to_string()), e = label) });
         }
     }
     for tag in ["Undead", "Beast", "Human", "Gargantuan", "Lightweight"] {
@@ -296,30 +296,30 @@ pub fn matchup(attacker: &Troop, defender: &Troop) -> Matchup {
         };
         if attacker.has_prop(&prop) && defender.has_tag(tag) {
             mult *= EFFECTIVE;
-            notes.push(Note { good: true, text: tr!("{n} : efficace contre {t}", n = "×2", t = tr_dyn(tag_label(tag))) });
+            notes.push(Note { good: true, text: tr!("{n} : efficace contre {t}", n = crate::i18n::decimal("×2".to_string()), t = tr_dyn(tag_label(tag))) });
         }
     }
     if attacker.ranged() && defender.has_prop("BlocksRanged") {
         mult *= BLOCKED_RANGED;
-        notes.push(Note { good: false, text: tr!("{n} : ses boucliers bloquent les tirs", n = "×0,25") });
+        notes.push(Note { good: false, text: tr!("{n} : la cible bloque les tirs (boucliers)", n = crate::i18n::decimal("×0.25".to_string())) });
     }
     if defender.has_prop("Intangible") && !elemental {
         mult *= INTANGIBLE_PHYSICAL;
-        notes.push(Note { good: false, text: tr!("{n} : intangible, les coups physiques passent mal", n = "×0,1") });
+        notes.push(Note { good: false, text: tr!("{n} : la cible est intangible, les coups physiques passent mal", n = crate::i18n::decimal("×0.1".to_string())) });
     }
     if defender.has_resist("PhysicalResistant") && !elemental {
-        notes.push(Note { good: false, text: tr!("Résiste aux coups physiques").to_string() });
+        notes.push(Note { good: false, text: tr!("La cible résiste aux coups physiques").to_string() });
     }
     if attacker.has_prop("ArmourBreaking") && defender.has_prop("BlocksRanged") {
-        notes.push(Note { good: true, text: tr!("Brise ses boucliers").to_string() });
+        notes.push(Note { good: true, text: tr!("Brise les boucliers de la cible").to_string() });
     }
     let stoppable = !defender.has_prop("Unstoppable");
     if attacker.has_prop("DazeRanged") && defender.ranged() {
-        let (good, text) = if stoppable { (true, tr!("Hébète ses troupes à distance").to_string()) } else { (false, tr!("Ne peut pas l'hébéter").to_string()) };
+        let (good, text) = if stoppable { (true, tr!("Hébète la cible (troupe à distance)").to_string()) } else { (false, tr!("La cible ne peut pas être hébétée").to_string()) };
         notes.push(Note { good, text });
     }
     if attacker.has_prop("DazesFrontline") && !defender.ranged() {
-        let (good, text) = if stoppable { (true, tr!("Hébète sa première ligne").to_string()) } else { (false, tr!("Ne peut pas l'hébéter").to_string()) };
+        let (good, text) = if stoppable { (true, tr!("Hébète la cible (troupe de mêlée)").to_string()) } else { (false, tr!("La cible ne peut pas être hébétée").to_string()) };
         notes.push(Note { good, text });
     }
     Matchup { mult, notes }
@@ -971,8 +971,83 @@ mod tests {
         assert!(top == "Hedge Knight" || top == "Royal Knight", "{top}");
     }
 
+
+    /// Images factices (formes dessinées par code, rien de GGG) pour voir l'affichage sans le jeu :
+    /// elles sont posées dans le cache des icônes, aux noms que l'appli y cherche, et les
+    /// troupes et bâtiments du cache de développement reçoivent un chemin factice.
+    fn write_fixture_art(army: &mut Army, cache: &Path) {
+        use image::{Rgba, RgbaImage};
+        const N: u32 = 128;
+        fn faction_color(f: Faction) -> [u8; 3] {
+            match f {
+                Faction::Ezomyte => [70, 110, 180],
+                Faction::Maraketh => [200, 160, 70],
+                Faction::Karui => [60, 150, 120],
+                Faction::Sanguar => [170, 50, 60],
+                Faction::Neutral => [120, 120, 130],
+            }
+        }
+        // Teinte propre à chaque nom, pour distinguer deux troupes du même camp.
+        fn shade(name: &str, c: [u8; 3]) -> [u8; 3] {
+            let h = name.bytes().fold(7u32, |a, b| a.wrapping_mul(31).wrapping_add(b as u32));
+            let d = (h % 70) as i32 - 35;
+            [c[0] as i32 + d, c[1] as i32 - d / 2, c[2] as i32 + d / 3].map(|v| v.clamp(20, 235) as u8).into()
+        }
+        let draw = |name: &str, color: [u8; 3], shape: &str, big: bool| -> RgbaImage {
+            let mut img = RgbaImage::new(N, N);
+            let accent = shade(name, color);
+            let r = if big { 54.0 } else { 40.0 };
+            for y in 0..N {
+                for x in 0..N {
+                    let (dx, dy) = (x as f32 - 63.5, y as f32 - 63.5);
+                    let edge = dx.abs().max(dy.abs());
+                    // Fond : dégradé du camp, liseré doré.
+                    let t = y as f32 / N as f32;
+                    let mut px = [(color[0] as f32 * (0.35 + 0.3 * t)) as u8, (color[1] as f32 * (0.35 + 0.3 * t)) as u8, (color[2] as f32 * (0.35 + 0.3 * t)) as u8, 255];
+                    if edge > 60.0 {
+                        px = [200, 172, 112, 255];
+                    }
+                    let inside = match shape {
+                        "circle" => dx * dx + dy * dy < r * r && dx * dx + dy * dy > (r * 0.55) * (r * 0.55),
+                        "triangle" => dy < r * 0.8 && dy > -r && dx.abs() < (dy + r) * 0.55,
+                        "square" => dx.abs() < r * 0.8 && dy.abs() < r * 0.8 && !(dx.abs() < r * 0.3 && dy.abs() < r * 0.3),
+                        "house" => (dy > -r * 0.1 && dx.abs() < r * 0.8 && dy < r * 0.8) || (dy <= -r * 0.1 && dy > -r && dx.abs() < (dy + r) * 0.9),
+                        _ => dx.abs() + dy.abs() < r,
+                    };
+                    if inside {
+                        px = [accent[0], accent[1], accent[2], 255];
+                    }
+                    img.put_pixel(x, y, Rgba(px));
+                }
+            }
+            img
+        };
+        let dir = cache.join("passive_icons");
+        std::fs::create_dir_all(&dir).unwrap();
+        for t in &mut army.troops {
+            let shape = if t.has_tag("Beast") {
+                "triangle"
+            } else if t.has_tag("Undead") {
+                "square"
+            } else if t.ranged() {
+                "circle"
+            } else {
+                "diamond"
+            };
+            t.art = format!("art/fixtures/{}_{}.dds", format!("{:?}", t.faction()).to_lowercase(), t.name.to_lowercase().replace(' ', "_"));
+            let img = draw(&t.name, faction_color(t.faction()), shape, t.has_tag("Gargantuan"));
+            img.save(crate::passive_icons::cache_file(cache, &t.art)).unwrap();
+        }
+        for b in &mut army.buildings {
+            b.art = format!("art/fixtures/building_{}.dds", b.name.to_lowercase().replace([' ', '\''], "_"));
+            let img = draw(&b.name, faction_color(b.faction()), "house", false);
+            img.save(crate::passive_icons::cache_file(cache, &b.art)).unwrap();
+        }
+    }
+
     /// Armées depuis le récapitulatif Markdown extrait des fichiers du jeu (poste de
     /// développement sans le jeu) : écrit le cache de l'application, hors du dépôt.
+    /// Pose aussi des images factices pour voir l'affichage.
     /// `CONQUERORS_MD=~/Downloads/conquerors-armees.md cargo test conquerors_from_markdown -- --ignored --nocapture`
     #[test]
     #[ignore]
@@ -1025,6 +1100,7 @@ mod tests {
         eprintln!("sans bâtiment : {unlinked:?}");
         let dir = directories::ProjectDirs::from("", "", "poe2-tracker").unwrap().cache_dir().to_path_buf();
         std::fs::create_dir_all(&dir).unwrap();
+        write_fixture_art(&mut army, &dir);
         std::fs::write(dir.join(CACHE), serde_json::to_string(&army).unwrap()).unwrap();
         eprintln!("écrit dans {}", dir.join(CACHE).display());
     }
