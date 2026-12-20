@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.24
+
+- Talents : correction de la 0.9.23. Un talent que le build liste à la fois sans set et dans un set n'est propre à ce set que si aucun talent commun ou de l'autre set n'en a besoin pour rester relié au départ ; sinon il reste commun. En jeu, l'arbre de chaque set doit rester d'un seul tenant : la 0.9.23 coupait des chemins (talents de passage marqués set I ou II).
+
 ## 0.9.23
 
 - Talents : les talents d'attribut (+5 Force, Dextérité ou Intelligence) propres au set I ou II sont de nouveau entourés de la couleur de leur set, comme les autres. Mobalytics les liste aussi sans set : le tracker les prenait pour des talents communs. Ils comptent aussi dans les caractéristiques du bon set.

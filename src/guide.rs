@@ -574,18 +574,84 @@ pub fn endgame_steps(steps: &[Step]) -> Vec<&Step> {
 }
 
 /// Passifs propres à un set d'armes. Un même passif peut être listé plusieurs fois : Mobalytics
-/// répète les talents d'attribut (et parfois d'autres) sans set à côté de leur entrée de set. Une
-/// entrée sans set ne dit donc rien : le passif est propre au seul set qu'on lui voit. Vu dans les
-/// deux sets, il est actif avec les deux, donc commun.
-fn weapon_set_passives(passives: &[RawPassive]) -> HashMap<String, u8> {
-    let mut sets: HashMap<&str, Vec<u8>> = HashMap::new();
+/// répète par exemple les talents d'attribut sans set à côté de leur entrée de set. Vu dans les
+/// deux sets, ou jamais dans un set, il est commun. Vu dans un seul set et aussi sans set, c'est
+/// ambigu : il est propre à ce set si rien d'autre n'en a besoin pour rester relié au départ
+/// (en jeu, l'arbre de chaque set doit rester d'un seul tenant), sinon il est commun.
+fn weapon_set_passives(passives: &[RawPassive], catalog: &Catalog) -> HashMap<String, u8> {
+    let mut seen: HashMap<&str, (Vec<u8>, bool)> = HashMap::new();
     for p in passives {
-        let e = sets.entry(p.id.as_str()).or_default();
-        if let Some(w) = p.weapon_set.filter(|w| *w > 0 && !e.contains(w)) {
-            e.push(w);
+        let e = seen.entry(p.id.as_str()).or_default();
+        match p.weapon_set.filter(|w| *w > 0) {
+            Some(w) if !e.0.contains(&w) => e.0.push(w),
+            Some(_) => {}
+            None => e.1 = true,
         }
     }
-    sets.into_iter().filter_map(|(id, s)| (s.len() == 1).then(|| (id.to_string(), s[0]))).collect()
+    let mut sets: HashMap<String, u8> = HashMap::new();
+    let mut maybe: Vec<(String, u8)> = Vec::new();
+    for (id, (s, common)) in &seen {
+        match (s.as_slice(), common) {
+            ([w], false) => {
+                sets.insert(id.to_string(), *w);
+            }
+            ([w], true) if catalog.passives.contains_key(*id) => maybe.push((id.to_string(), *w)),
+            _ => {}
+        }
+    }
+    if maybe.is_empty() {
+        return sets;
+    }
+    maybe.sort();
+    // Graphe des talents du build (et des départs de classe), liens lus dans les deux sens.
+    let by_skill: HashMap<u32, &str> = catalog.passives.iter().map(|(id, p)| (p.skill, id.as_str())).collect();
+    let taken: HashSet<&str> = seen.keys().copied().collect();
+    let mut nb: HashMap<&str, Vec<&str>> = HashMap::new();
+    for (id, p) in &catalog.passives {
+        if !(taken.contains(id.as_str()) || p.class_start) {
+            continue;
+        }
+        for l in &p.links {
+            if let Some(&j) = by_skill.get(l).filter(|j| taken.contains(**j) || catalog.passives[**j].class_start) {
+                nb.entry(id.as_str()).or_default().push(j);
+                nb.entry(j).or_default().push(id.as_str());
+            }
+        }
+    }
+    let roots: Vec<&str> = catalog.passives.iter().filter(|(_, p)| p.class_start).map(|(id, _)| id.as_str()).collect();
+    // Talents actifs dans le set `k` (communs ou de ce set) reliés à un départ.
+    let rooted = |sets: &HashMap<String, u8>, k: u8| -> HashSet<&str> {
+        let mut out: HashSet<&str> = HashSet::new();
+        let mut todo = roots.clone();
+        while let Some(i) = todo.pop() {
+            for &j in nb.get(i).into_iter().flatten() {
+                if sets.get(j).is_none_or(|s| *s == k) && out.insert(j) {
+                    todo.push(j);
+                }
+            }
+        }
+        out
+    };
+    loop {
+        let mut changed = false;
+        for (id, w) in &maybe {
+            if sets.contains_key(id) {
+                continue;
+            }
+            let before = [rooted(&sets, 1), rooted(&sets, 2)];
+            let mut next = sets.clone();
+            next.insert(id.clone(), *w);
+            let after = [rooted(&next, 1), rooted(&next, 2)];
+            let kept = (0..2).all(|k| before[k].iter().all(|j| *j == id.as_str() && k + 1 != *w as usize || after[k].contains(j)));
+            if kept {
+                sets = next;
+                changed = true;
+            }
+        }
+        if !changed {
+            return sets;
+        }
+    }
 }
 
 /// Étapes de build lues dans des fichiers .build, dans l'ordre donné.
@@ -645,7 +711,7 @@ pub fn load_steps(files: &[PathBuf], catalog: &Catalog) -> Vec<Step> {
                 .filter(|s| !s.unique_name.is_empty())
                 .filter_map(|s| Some(Wanted { name: s.unique_name.clone(), slot: wanted_slot(&s.inventory_id)?, position: s.slot_x }))
                 .collect();
-            let passive_sets = weapon_set_passives(&b.passives);
+            let passive_sets = weapon_set_passives(&b.passives, catalog);
             Some(Step { label, skills, passives: b.passives.into_iter().map(|p| p.id).collect(), targets, uniques, passive_sets, side_targets })
         })
         .collect()
@@ -751,11 +817,20 @@ mod tests {
     }
 
     #[test]
-    fn passives_listed_twice_keep_their_set() {
+    fn passives_listed_twice_keep_tree_connected() {
+        // Départ S - a - b - c (set II) ; b - d (set I). Puis S - e - f, tous deux en set II.
+        let mut catalog = Catalog::default();
+        for (n, (id, links, start)) in [("S", vec![2, 6], true), ("a", vec![3], false), ("b", vec![4, 5], false), ("c", vec![], false), ("d", vec![], false), ("e", vec![7], false), ("f", vec![], false)].into_iter().enumerate() {
+            catalog.passives.insert(id.into(), Passive { skill: n as u32 + 1, links, class_start: start, ..Default::default() });
+        }
         let p = |id: &str, w: Option<u8>| RawPassive { id: id.into(), weapon_set: w };
-        let sets = weapon_set_passives(&[p("a", None), p("a", Some(1)), p("a", None), p("b", Some(1)), p("b", Some(2)), p("c", Some(2)), p("c", Some(2)), p("d", Some(1)), p("e", None), p("e", None)]);
-        assert_eq!(sets.len(), 3);
-        assert_eq!((sets["a"], sets["c"], sets["d"]), (1, 2, 1));
+        let raw = [p("a", None), p("a", Some(2)), p("b", Some(2)), p("b", None), p("c", Some(2)), p("d", Some(1)), p("e", Some(2)), p("e", None), p("f", Some(2)), p("f", None), p("g", Some(1)), p("g", Some(2))];
+        let sets = weapon_set_passives(&raw, &catalog);
+        // a et b relient d (set I) : communs. e et f ne servent qu'au set II.
+        assert_eq!(sets.get("a"), None);
+        assert_eq!(sets.get("b"), None);
+        assert_eq!((sets["c"], sets["d"], sets["e"], sets["f"]), (2, 1, 2, 2));
+        assert_eq!(sets.get("g"), None);
     }
 
     #[test]
@@ -819,3 +894,4 @@ mod tests {
         assert_eq!(Catalog::default().gem("Metadata/Items/Gems/SkillGemIceNova"), "Ice Nova");
     }
 }
+

@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.24
+
+- Passives: fix for 0.9.23. A passive the build lists both without a set and in one set is specific to that set only if no shared passive or passive of the other set needs it to stay connected to the start; otherwise it stays shared. In game, each set's tree must stay in one piece: 0.9.23 broke paths (travel passives marked set I or II).
+
 ## 0.9.23
 
 - Passives: attribute passives (+5 Strength, Dexterity or Intelligence) specific to weapon set I or II are again ringed with their set's colour, like the others. Mobalytics also lists them without a set, so the tracker took them for shared passives. They now count in the right set's stats too.
