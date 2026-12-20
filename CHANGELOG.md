@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.28
+
+- Maps : les camps de l'endgame ne sont plus suivis comme des maps (ni chrono, ni fenêtre de map) : campement de Hilda, campements de marchands, Ancient Gateway, Ruins of Kingsmarch, Caer Tarth, The Withered Willow (le boss de leur sous-zone n'est pas encore suivi à part). Ils comptent comme une ville : une map ouverte le reste. Le monastère de Chayula et les ruines vaal (temple) l'étaient déjà.
+
 ## 0.9.27
 
 - Fin de map : le modèle d'image de « Map Completed » de la 1.0 (texte un peu plus petit et plus haut qu'avant) est ajouté, pris sur une capture d'écran du jeu. La fin de map est de nouveau vue sans attendre l'OCR, qui reste en secours.

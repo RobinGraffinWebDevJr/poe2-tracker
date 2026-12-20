@@ -35,7 +35,15 @@ pub enum Place {
     Other,
 }
 
+/// Camps de l'endgame (PNJ, quêtes de l'Atlas) au code de map : comme une ville. Kingsmarch,
+/// Caer Tarth et The Withered Willow mènent à une sous-zone de boss, pas encore suivie à part.
+/// Le monastère de Chayula et les ruines vaal ont déjà des codes à part.
+const HUBS: [&str; 6] = ["Map_HildaCampsite", "MapUniqueMerchant", "MapUniqueReactor_02", "MapUberBoss_FallenStar", "MapUberBoss_Ritual", "MapUberBoss_Delirium"];
+
 pub fn place(code: &str) -> Place {
+    if HUBS.iter().any(|h| code.starts_with(h)) {
+        return Place::Other;
+    }
     if code.starts_with("MapUberBoss") || code.ends_with("Boss") || code.starts_with("Abyss_Pinnacle") || code.starts_with("Abyss_Boss") {
         return Place::Run(RunKind::Boss);
     }
@@ -550,7 +558,7 @@ Corrupted";
         let mut b = Book::default();
         b.area("HideoutShrine", 65, 1, 1000);
         b.set_waystone(w.clone(), Some(1010));
-        b.area("MapUberBoss_Ritual", 79, 3, 1020); // arène : le waystone attend
+        b.area("MapUberBoss_Monolith", 79, 3, 1020); // arène : le waystone attend
         b.area("HideoutShrine", 65, 1, 1100);
         b.area("MapCrypt", 79, 4, 1200);
         assert_eq!(b.runs[0].waystone, None);
@@ -622,7 +630,6 @@ Corrupted";
     #[test]
     fn places() {
         assert_eq!(place("MapCrypt"), Place::Run(RunKind::Map));
-        assert_eq!(place("MapUberBoss_Ritual"), Place::Run(RunKind::Boss));
         assert_eq!(place("RitualLeagueBoss"), Place::Run(RunKind::Boss));
         assert_eq!(place("ExpeditionSubArea_OlrothBoss"), Place::Run(RunKind::Boss));
         // Repaire à l'image d'une arène, pas un combat.
@@ -634,6 +641,12 @@ Corrupted";
         assert_eq!(place("IncursionTemplePresent"), Place::Sub);
         assert_eq!(place("P1_5"), Place::Campaign);
         assert_eq!(place("Sanctum_1_Foyer_1"), Place::Other);
+        assert_eq!(place("Map_HildaCampsite"), Place::Other);
+        assert_eq!(place("MapUniqueMerchant01_Oasis"), Place::Other);
+        assert_eq!(place("MapUberBoss_FallenStar"), Place::Other);
+        assert_eq!(place("MapUberBoss_Ritual"), Place::Other);
+        assert_eq!(place("MapUberBoss_Monolith"), Place::Run(RunKind::Boss));
+        assert_eq!(place("IncursionHubEndgame"), Place::Other);
         assert_eq!(place("ExpeditionLogBook_Peninsula"), Place::Run(RunKind::Map));
         assert!(!has_boss("ExpeditionLogBook_Basin") && has_boss("MapEpitaph"));
         assert!(has_objectives("MapEpitaph") && has_objectives("ExpeditionLogBook_Basin"));

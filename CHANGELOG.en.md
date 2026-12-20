@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.28
+
+- Maps: endgame camps are no longer tracked as maps (no timer, no map window): Hilda's Campsite, merchants' campsites, Ancient Gateway, Ruins of Kingsmarch, Caer Tarth, The Withered Willow (the boss of their sub-area isn't tracked separately yet). They count as a town: an open map stays open. Chayula's monastery and the Vaal ruins (temple) already did.
+
 ## 0.9.27
 
 - Map end: the 1.0 "Map Completed" image template (text slightly smaller and higher than before) is added, taken from an in-game screenshot. The map end is seen again without waiting for OCR, which stays as a fallback.
