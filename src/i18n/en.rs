@@ -302,6 +302,7 @@ pub const EN: &[(&str, &str)] = &[
     ("Morts", "Deaths"),
     ("Retours en ville", "Town returns"),
     ("Ton choix (modifiable en jeu en retournant sur place)", "Your choice (can be changed in game by going back there)"),
+    ("Tes {n} choix (un clic ajoute ou retire)", "Your {n} choices (a click adds or removes one)"),
     ("ROUTE DE LEVELING", "LEVELLING ROUTE"),
     ("ROUTE — CAMPAGNE TERMINÉE", "ROUTE — CAMPAIGN DONE"),
     ("ROUTE — ACTE {act}", "ROUTE — ACT {act}"),

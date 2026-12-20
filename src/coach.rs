@@ -197,7 +197,18 @@ impl Coach {
     pub fn set_pick(&mut self, id: &str, text: &str) {
         let Some(name) = self.state.active.clone() else { return };
         if let Some(c) = self.state.characters.get_mut(&name) {
-            c.picks.insert(id.to_string(), vec![text.to_string()]);
+            // Récompense à plusieurs choix (tatouages) : un clic ajoute ou retire ce choix.
+            let allowed = crate::route::picks_allowed(id);
+            if allowed > 1 {
+                let got = c.picks.entry(id.to_string()).or_default();
+                if let Some(i) = got.iter().position(|g| g.eq_ignore_ascii_case(text)) {
+                    got.remove(i);
+                } else if got.len() < allowed {
+                    got.push(text.to_string());
+                }
+            } else {
+                c.picks.insert(id.to_string(), vec![text.to_string()]);
+            }
             self.save();
         }
     }

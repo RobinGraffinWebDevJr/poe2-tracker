@@ -4840,15 +4840,21 @@ impl App {
         let quest_choices = self.quest_choices();
         let Some(c) = &mut self.coach else { return };
         let Some(r) = c.route.iter().find(|r| r.id == id).cloned() else { return };
-        let current = c.character().and_then(|(_, ch)| ch.picks.get(&id)).and_then(|g| g.first()).cloned();
+        let current = c.character().and_then(|(_, ch)| ch.picks.get(&id)).cloned().unwrap_or_default();
         let build: Vec<String> = route::build_choices(&r, &quest_choices).iter().map(|p| p.reward.clone()).collect();
+        let allowed = route::picks_allowed(&id);
         let mut pick = None;
         let (_, close) = ui::modal(ctx, "route_pick", r.what_text(), true, 360.0, |ui| {
-            ui.label(RichText::new(tr!("Ton choix (modifiable en jeu en retournant sur place)")).color(Color32::GRAY).small());
+            let hint = if allowed > 1 {
+                tr!("Tes {n} choix (un clic ajoute ou retire)", n = allowed)
+            } else {
+                tr!("Ton choix (modifiable en jeu en retournant sur place)").to_string()
+            };
+            ui.label(RichText::new(hint).color(Color32::GRAY).small());
             ui.add_space(4.0);
             for (short, full) in route::modifiable_options(&id) {
                 let star = if build.iter().any(|b| b.eq_ignore_ascii_case(full)) { "★ " } else { "" };
-                let selected = current.as_deref().is_some_and(|c| c.eq_ignore_ascii_case(full));
+                let selected = current.iter().any(|c| c.eq_ignore_ascii_case(full));
                 let text = RichText::new(format!("{star}{full}")).color(if selected { Color32::from_rgb(136, 136, 255) } else { Color32::LIGHT_GRAY });
                 if ui.selectable_label(selected, text).on_hover_text(i18n::tr(short)).clicked() {
                     pick = Some(full.to_string());
@@ -4857,7 +4863,10 @@ impl App {
         });
         if let Some(text) = pick {
             c.set_pick(&id, &text);
-            self.route_pick = None;
+            // Plusieurs choix : la fenêtre reste ouverte jusqu'au dernier.
+            if allowed == 1 || c.character().and_then(|(_, ch)| ch.picks.get(&id)).is_some_and(|g| g.len() >= allowed) {
+                self.route_pick = None;
+            }
         } else if close {
             self.route_pick = None;
         }
@@ -4948,7 +4957,9 @@ impl App {
                     // choix n'est pas connu), un clic ouvre le choix.
                     let options = route::modifiable_options(&r.id);
                     let with_pick = done && !options.is_empty();
-                    let short = player_picks.get(&r.id).and_then(|g| g.first()).map(|p| options.iter().find(|(_, full)| full.eq_ignore_ascii_case(p)).map_or(p.as_str(), |(s, _)| i18n::tr(s)));
+                    let short = player_picks.get(&r.id).filter(|g| !g.is_empty()).map(|g| {
+                        g.iter().map(|p| options.iter().find(|(_, full)| full.eq_ignore_ascii_case(p)).map_or(p.as_str(), |(s, _)| i18n::tr(s))).collect::<Vec<_>>().join(", ")
+                    });
                     let tag = match short {
                         Some(s) => RichText::new(s).color(Color32::from_rgb(136, 136, 255)).small(),
                         None => RichText::new(tr!("à préciser")).color(ui::EMPTY_SOCKET).small(),

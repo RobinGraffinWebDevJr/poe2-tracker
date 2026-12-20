@@ -1,5 +1,10 @@
 # Nouveautés
 
+## 0.9.30
+
+- Route : les trois tatouages des Halls of the Dead (acte 4) se choisissent à la main (le jeu 1.0 ne les écrit plus dans son journal) : clique « à préciser » au bout de la ligne, puis tes 3 choix parmi +5 % feu, froid, foudre ou +5 force, dextérité, intelligence. Ils comptent dans les résistances et les attributs.
+- Caractéristiques : un malus de résistance (« -7% to Chaos Resistance ») est maintenant soustrait.
+
 ## 0.9.29
 
 - Mapping : un clic sur la map en cours, dans le bloc Mapping, rouvre sa grande fenêtre si elle a été fermée (tant que la map n'est pas terminée).

@@ -400,6 +400,10 @@ pub const RES_CAP: f64 = 75.0;
 fn add_known(sheet: &mut Sheet, slot: &str, template: &str, v: f64) -> bool {
     const ATTRS: [&str; 3] = ["Strength", "Dexterity", "Intelligence"];
     const RES: [&str; 3] = ["Fire", "Cold", "Lightning"];
+    // Malus de résistance (« -7% to Chaos Resistance ») : la même ligne en négatif.
+    if let Some(rest) = template.strip_prefix("-#% to ").filter(|r| r.ends_with(" Resistance") || r.ends_with(" Resistances")) {
+        return add_known(sheet, slot, &format!("+#% to {rest}"), -v);
+    }
     // Pourcentages augmentés globaux : « 5% increased maximum Life », « 30% increased Global
     // Armour, Evasion and Energy Shield », « 20% increased Armour and Evasion ».
     if let Some(rest) = template.strip_prefix("#% increased ") {
@@ -940,5 +944,13 @@ mod tests {
         assert_eq!(res_penalty(5).0, -40.0);
         assert_eq!(res_penalty(6).0, -50.0);
         assert_eq!(res_penalty(crate::logwatch::ENDGAME).0, -60.0);
+    }
+
+    #[test]
+    fn resistance_malus_is_subtracted() {
+        let mut s = Sheet::default();
+        add_source(&mut s, "Ring", &["+12% to Chaos Resistance".to_string()]);
+        add_source(&mut s, "Tree", &["-7% to Chaos Resistance".to_string(), "+5% to Fire Resistance".to_string()]);
+        assert_eq!([s.resistances[3].value, s.resistances[0].value], [5.0, 5.0]);
     }
 }

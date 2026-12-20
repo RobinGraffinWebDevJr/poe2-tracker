@@ -1,5 +1,10 @@
 # What's new
 
+## 0.9.30
+
+- Route: the three Halls of the Dead tattoos (act 4) are picked by hand (the 1.0 game no longer writes them to its log): click "to specify" at the end of the line, then your 3 choices among +5% fire, cold, lightning or +5 strength, dexterity, intelligence. They count in resistances and attributes.
+- Stats: a resistance malus ("-7% to Chaos Resistance") is now subtracted.
+
 ## 0.9.29
 
 - Mapping: clicking the current map in the Mapping block reopens its big window if it was closed (as long as the map isn't completed).

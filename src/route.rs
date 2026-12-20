@@ -153,6 +153,15 @@ pub fn modifiable_options(id: &str) -> &'static [(&'static str, &'static str)] {
     match id {
         "a2_charm_relics" => &[(tkey!("Charges"), "30% increased Charm Charges gained"), (tkey!("Durée"), "30% increased Charm Effect Duration")],
         "a4_flask_goddess" => &[(tkey!("Vie"), "30% increased Life Recovery from Flasks"), (tkey!("Mana"), "30% increased Mana Recovery from Flasks")],
+        // Trois tatouages des Halls of the Dead : le jeu 1.0 ne les écrit plus dans son journal.
+        "a4_tattoos_halls" => &[
+            (tkey!("Feu"), "+5% to Fire Resistance"),
+            (tkey!("Froid"), "+5% to Cold Resistance"),
+            (tkey!("Foudre"), "+5% to Lightning Resistance"),
+            (tkey!("Force"), "+5 to Strength"),
+            (tkey!("Dextérité"), "+5 to Dexterity"),
+            (tkey!("Intelligence"), "+5 to Intelligence"),
+        ],
         _ => &[],
     }
 }
