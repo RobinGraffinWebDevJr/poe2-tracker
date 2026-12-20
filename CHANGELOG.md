@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.31
+
+- Atlas : l'arbre de l'Atlas se lit de nouveau avec la 1.0. Ses nouveaux nœuds (« RedTowerNotable_ », « WhiteStrongboxSmall3 », « YellowBiomeMultichoice2 »…) ne commencent plus par « Atlas » : ils étaient introuvables (« 206 sur 281 »). Le journal du jeu les compte maintenant comme des passifs de l'Atlas, et non comme des talents du personnage.
+
 ## 0.9.30
 
 - Route : les trois tatouages des Halls of the Dead (acte 4) se choisissent à la main (le jeu 1.0 ne les écrit plus dans son journal) : clique « à préciser » au bout de la ligne, puis tes 3 choix parmi +5 % feu, froid, foudre ou +5 force, dextérité, intelligence. Ils comptent dans les résistances et les attributs.

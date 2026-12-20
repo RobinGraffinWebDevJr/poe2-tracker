@@ -149,11 +149,22 @@ fn build(index: &bundles::Index) -> Result<AtlasTree, String> {
     // Celles de l'Atlas d'abord, puis celles des maps qu'il inclut.
     let text = utf16(read(DESCRIPTIONS)?) + "\n" + &read(MAP_DESCRIPTIONS).map(utf16).unwrap_or_default();
     let descriptions = Descriptions::parse(&text);
-    // Lignes des passifs de l'Atlas par identifiant de graphe.
-    let rows: std::collections::HashMap<u16, usize> =
-        (0..passives.rows).filter(|r| passives.string(*r, COL_ID).starts_with("Atlas")).map(|r| (passives.u16(r, COL_GRAPH), r)).collect();
-    let rows_en: std::collections::HashMap<u16, usize> =
-        (0..passives_en.rows).filter(|r| passives_en.string(*r, COL_ID).starts_with("Atlas")).map(|r| (passives_en.u16(r, COL_GRAPH), r)).collect();
+    // Lignes des passifs de l'Atlas par identifiant de graphe. Depuis la 1.0, leurs identifiants
+    // ne commencent plus tous par « Atlas » (« RedTowerNotable_ ») : on prend toute ligne, celles
+    // en « Atlas » gardant la priorité si un identifiant de graphe servait deux fois.
+    let by_graph_id = |t: &Dat| -> std::collections::HashMap<u16, usize> {
+        let mut m = std::collections::HashMap::new();
+        for r in 0..t.rows {
+            let atlas = t.string(r, COL_ID).starts_with("Atlas");
+            let e = m.entry(t.u16(r, COL_GRAPH)).or_insert(r);
+            if atlas && !t.string(*e, COL_ID).starts_with("Atlas") {
+                *e = r;
+            }
+        }
+        m
+    };
+    let rows = by_graph_id(passives);
+    let rows_en = by_graph_id(&passives_en);
     let total: usize = graph.iter().map(|(_, n)| n.len()).sum();
     let found = graph.iter().flat_map(|(_, n)| n).filter(|n| rows.contains_key(&(n.graph_id as u16))).count();
     if found * 10 < total * 9 {
@@ -490,9 +501,21 @@ mod tests {
         let index = bundles::Index::open(Path::new(&game)).unwrap();
         let tree = build(&index).unwrap();
         eprintln!("{} nœuds", tree.nodes.len());
-        for id in ["AtlasRitualNotable3_", "AtlasRitualSmall1", "AtlasAbyssNotable3", "AtlasGenericStart"] {
-            let n = tree.nodes.iter().find(|n| n.id == id).unwrap();
-            eprintln!("{id} : {} (type {}) {:?} — {} liaisons", n.name, n.kind, n.stats, n.links.len());
+        let mut close = 0;
+        for (i, a) in tree.nodes.iter().enumerate() {
+            for b in &tree.nodes[i + 1..] {
+                if (a.x - b.x).hypot(a.y - b.y) < 60.0 { close += 1; }
+            }
+        }
+        let orbits: std::collections::BTreeMap<u8, usize> = tree.nodes.iter().fold(Default::default(), |mut m, n| { *m.entry(n.orbit).or_default() += 1; m });
+        eprintln!("CLOSE {close} ORBITS {orbits:?}");
+        // Liaisons trop longues pour un arc d'orbite : signe de positions fausses.
+        let long = tree.nodes.iter().flat_map(|a| a.links.iter().map(move |(j, _)| (a, *j))).filter(|(a, j)| { let b = &tree.nodes[*j]; (a.x - b.x).hypot(a.y - b.y) > 1500.0 }).count();
+        eprintln!("LONG {long}");
+        let kinds: std::collections::BTreeMap<u8, usize> = tree.nodes.iter().fold(Default::default(), |mut m, n| { *m.entry(n.kind).or_default() += 1; m });
+        eprintln!("KINDS {kinds:?} START {:?}", tree.nodes.iter().filter(|n| n.kind == 5).map(|n| &n.id).collect::<Vec<_>>());
+        for n in tree.nodes.iter().filter(|n| n.kind > 0).take(12) {
+            eprintln!("{} : {} / {} (type {}) {:?} — {} liaisons", n.id, n.name, n.name_en, n.kind, n.stats, n.links.len());
         }
         let raw: Vec<&String> = tree.nodes.iter().flat_map(|n| &n.stats).filter(|s| !s.contains(' ')).collect();
         eprintln!("{} effets sans description : {:?}", raw.len(), &raw[..raw.len().min(10)]);

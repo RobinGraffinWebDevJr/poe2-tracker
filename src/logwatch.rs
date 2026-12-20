@@ -75,6 +75,14 @@ pub fn act_of(code: &str) -> Option<u32> {
     (code.starts_with("Map") || code.starts_with("G_Endgame")).then_some(ENDGAME)
 }
 
+/// Passif de l'Atlas (et non du personnage) : « AtlasRitualSmall1 », et depuis la 1.0 les nœuds
+/// de l'arbre principal en couleur, « RedTowerNotable_ », « WhiteStrongboxSmall3 »,
+/// « YellowBiomeMultichoice2 ».
+fn is_atlas_id(id: &str) -> bool {
+    id.starts_with("Atlas")
+        || ["Red", "White", "Yellow"].iter().any(|c| id.strip_prefix(c).and_then(|r| r.chars().next()).is_some_and(|ch| ch.is_ascii_uppercase()))
+}
+
 pub fn parse_line(raw: &str) -> Option<Event> {
     let raw = raw.trim_end();
     if raw.ends_with(SESSION_START) {
@@ -99,7 +107,7 @@ pub fn parse_line(raw: &str) -> Option<Event> {
     }
     if let Some(c) = PASSIVE.captures(msg) {
         let (id, allocated) = (c[2].to_string(), c.get(1).is_none());
-        if id.starts_with("Atlas") {
+        if is_atlas_id(&id) {
             return Some(Event::Atlas { id, name: c[3].trim().to_string(), allocated });
         }
         return Some(Event::Passive { id, allocated });
@@ -249,6 +257,13 @@ mod tests {
             parse_line(&format!("{P}Successfully unallocated passive skill id: AtlasAbyssSmall14_, name: Depths Chance")),
             Some(Event::Atlas { id: "AtlasAbyssSmall14_".into(), name: "Depths Chance".into(), allocated: false })
         );
+        // Nœuds de l'arbre principal de l'Atlas 1.0.
+        assert_eq!(
+            parse_line(&format!("{P}Successfully allocated passive skill id: RedTowerNotable_, name: Spires of the Precursors")),
+            Some(Event::Atlas { id: "RedTowerNotable_".into(), name: "Spires of the Precursors".into(), allocated: true })
+        );
+        assert!(is_atlas_id("YellowBiomeMultichoice2") && is_atlas_id("WhiteStrongboxSmall3"));
+        assert!(!is_atlas_id("intelligence43") && !is_atlas_id("Redemption"));
         // Talents du personnage, à part de l'Atlas.
         assert_eq!(
             parse_line(&format!("{P}Successfully allocated passive skill id: energy_shield35, name: Fusion")),
