@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.25
+
+- Runes: a rune with the same effect on every item (attribute runes: Lesser Resolve Rune +6 Intelligence…) is again recognised on a weapon, a staff or an armour piece. Before, the socket looked empty or the effect unknown.
+
 ## 0.9.24
 
 - Passives: fix for 0.9.23. A passive the build lists both without a set and in one set is specific to that set only if no shared passive or passive of the other set needs it to stay connected to the start; otherwise it stays shared. In game, each set's tree must stay in one piece: 0.9.23 broke paths (travel passives marked set I or II).

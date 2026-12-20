@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.25
+
+- Runes : une rune qui donne le même effet sur tous les objets (runes d'attribut : Lesser Resolve Rune +6 Intelligence…) est de nouveau reconnue sur une arme, un bâton ou une armure. Avant, la châsse paraissait vide ou l'effet inconnu.
+
 ## 0.9.24
 
 - Talents : correction de la 0.9.23. Un talent que le build liste à la fois sans set et dans un set n'est propre à ce set que si aucun talent commun ou de l'autre set n'en a besoin pour rester relié au départ ; sinon il reste commun. En jeu, l'arbre de chaque set doit rester d'un seul tenant : la 0.9.23 coupait des chemins (talents de passage marqués set I ou II).

@@ -145,9 +145,11 @@ impl Catalog {
 }
 
 impl Augment {
-    /// Effet de cet augment sur une classe d'objets (catégorie la plus précise d'abord).
+    /// Effet de cet augment sur une classe d'objets (catégorie la plus précise d'abord). Une
+    /// catégorie sans effet ne compte pas : RePoE en liste de vides à côté de « All » (runes
+    /// d'attribut).
     pub fn effect_for(&self, item_class: &str) -> Option<&Effect> {
-        categories(item_class).iter().find_map(|c| self.effects.iter().find(|e| e.category == *c))
+        categories(item_class).iter().find_map(|c| self.effects.iter().find(|e| e.category == *c && !e.stats.is_empty()))
     }
 }
 
@@ -514,6 +516,22 @@ mod tests {
         let one = item::parse(&STAFF.replace("Gain 16% of Damage as Extra Fire Damage (rune)\n45%", "20%")).unwrap();
         let s = identify(&one, &catalog());
         assert_eq!((s.augments.clone(), s.empty()), (vec!["Lesser Iron Rune".to_string()], 2));
+    }
+
+    #[test]
+    fn rune_for_all_items_is_found_despite_empty_categories() {
+        let (t, v) = template("+6 to Intelligence");
+        let empty = |c: &str| Effect { category: c.into(), stats: vec![], text: vec![] };
+        let resolve = Augment {
+            name: "Lesser Resolve Rune".into(),
+            key: String::new(),
+            kind: "Rune".into(),
+            level: 0,
+            effects: vec![Effect { category: "All".into(), stats: vec![(t, v.unwrap())], text: vec!["+6 to Intelligence".into()] }, empty("Armour"), empty("Martial Weapon"), empty("Wand or Staff")],
+        };
+        let staff = item::parse("Item Class: Staves\nRarity: Rare\nWoe Goad\nRending Staff\n--------\nSockets: S \n--------\nItem Level: 38\n--------\n+6 to Intelligence (rune)\n--------\n+56 to maximum Mana").unwrap();
+        let s = identify(&staff, &[resolve]);
+        assert_eq!((s.empty(), s.unknown.len(), s.augments), (0, 0, vec!["Lesser Resolve Rune".to_string()]));
     }
 
     #[test]
