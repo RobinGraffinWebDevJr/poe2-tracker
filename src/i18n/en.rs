@@ -271,6 +271,7 @@ pub const EN: &[(&str, &str)] = &[
     ("MAPPING", "MAPPING"),
     ("Route", "Route"),
     ("Revoir la route de leveling et ce qui a été oublié pendant la campagne", "Review the levelling route and what was missed during the campaign"),
+    ("Rouvrir la fenêtre de la map", "Reopen the map window"),
     ("en cours", "running"),
     ("en pause", "paused"),
     ("Fermer : le suivi continue en bas à gauche", "Close: tracking goes on at the bottom left"),

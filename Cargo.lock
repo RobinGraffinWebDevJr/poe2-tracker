@@ -2973,7 +2973,7 @@ dependencies = [
 
 [[package]]
 name = "poe2-tracker"
-version = "0.9.28"
+version = "0.9.29"
 dependencies = [
  "arboard",
  "bcdec_rs",

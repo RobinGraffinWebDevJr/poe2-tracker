@@ -4491,6 +4491,10 @@ impl App {
                 let secs = now.and_then(|n| book.live_secs(n)).unwrap_or(run.active_secs());
                 // En groupe : le temps, les morts et le boss de tous (comme la grande fenêtre).
                 let group = group_view(&self.share.group_maps, run, Some((secs, inside.is_some())), logwatch::utc_now(), self.group_clock.as_ref());
+                // Grande fenêtre fermée à la main pour cette map, pas finie : un clic la rouvre.
+                let key = (run.code.clone(), run.seed);
+                let reopen = self.stored.map_window && run.completed_at.is_none() && self.map_closed.as_ref() == Some(&key);
+                let block = ui.vertical(|ui| {
                 ui.horizontal(|ui| {
                     tier_badge(ui, &mut self.passive_icons, run, 44.0, dim);
                     ui.label(RichText::new(run_name(run)).color(ui::GOLD).size(20.0).strong());
@@ -4529,6 +4533,18 @@ impl App {
                     ui.add_space(10.0);
                     icon_count(ui, &mut self.passive_icons, PORTAL_ICON, run.returns(), &trn!(run.returns(), "{n} retour en ville", "{n} retours en ville"), Color32::from_rgb(110, 150, 255));
                 });
+                });
+                if reopen {
+                    let rect = block.response.rect.expand(4.0);
+                    let resp = ui.interact(rect, ui.id().with("reopen_map_window"), egui::Sense::click()).on_hover_text(tr!("Rouvrir la fenêtre de la map"));
+                    if resp.hovered() {
+                        ui.painter().rect_stroke(rect, 4.0, egui::Stroke::new(1.0_f32, ui::GOLD_DIM), egui::StrokeKind::Outside);
+                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                    }
+                    if resp.clicked() {
+                        self.map_closed = None;
+                    }
+                }
                 if group.inside {
                     ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
                 }
