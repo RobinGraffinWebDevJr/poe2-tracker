@@ -31,6 +31,9 @@ const REF_H: u32 = 660;
 const HEADER_X: u32 = 460;
 const DONE_X: u32 = 470;
 const LINE_DY: u32 = 34;
+/// « Map Completed » de la 1.0 : un peu plus petit, plus haut et plus à droite.
+const DONE_1_0_X: u32 = 474;
+const DONE_1_0_DY: u32 = 30;
 /// Corrélation minimale : en-tête vu (≥ 0,94 sur les captures, ≤ 0,25 sans), objectif
 /// terminé (≥ 0,93, ≤ 0,25 sinon).
 const HEADER_MIN: f32 = 0.6;
@@ -136,13 +139,14 @@ impl Template {
 pub struct Detector {
     header: Template,
     done: Template,
+    done_1_0: Template,
     /// Hauteur de l'en-tête à la dernière capture : essayée d'abord.
     last_y: Option<u32>,
 }
 
 impl Default for Detector {
     fn default() -> Detector {
-        Detector { header: Template::new(include_bytes!("../assets/mapwatch/header.png")), done: Template::new(include_bytes!("../assets/mapwatch/completed.png")), last_y: None }
+        Detector { header: Template::new(include_bytes!("../assets/mapwatch/header.png")), done: Template::new(include_bytes!("../assets/mapwatch/completed.png")), done_1_0: Template::new(include_bytes!("../assets/mapwatch/completed_1_0.png")), last_y: None }
     }
 }
 
@@ -157,7 +161,9 @@ impl Detector {
             return Panel::Hidden;
         }
         self.last_y = Some(y);
-        let (done, _) = self.done.best(&img, DONE_X, (y + LINE_DY).saturating_sub(3)..y + LINE_DY + 4);
+        let (old, _) = self.done.best(&img, DONE_X, (y + LINE_DY).saturating_sub(3)..y + LINE_DY + 4);
+        let (now, _) = self.done_1_0.best(&img, DONE_1_0_X, (y + DONE_1_0_DY).saturating_sub(3)..y + DONE_1_0_DY + 4);
+        let done = old.max(now);
         if done > DONE_MIN { Panel::Completed { y } } else { Panel::Objective { y } }
     }
 }
@@ -508,6 +514,9 @@ mod tests {
         assert!(matches!(d.panel(&fixture("morwyn")), Panel::Objective { .. }));
         assert!(matches!(d.panel(&fixture("completed")), Panel::Completed { .. }));
         assert_eq!(d.panel(&fixture("hidden")), Panel::Hidden);
+        // 1.0 : nouveau « Map Completed », et l'objectif du boss à côté.
+        assert!(matches!(d.panel(&fixture("completed_1_0")), Panel::Completed { .. }));
+        assert!(matches!(d.panel(&fixture("gozen")), Panel::Objective { .. }));
         // Ligne en partie cachée par l'étiquette d'un objet au sol : l'en-tête est vu.
         assert!(matches!(d.panel(&fixture("occluded")), Panel::Objective { .. }));
     }
@@ -600,3 +609,5 @@ mod tests {
         }
     }
 }
+
+

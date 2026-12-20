@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.27
+
+- Map end: the 1.0 "Map Completed" image template (text slightly smaller and higher than before) is added, taken from an in-game screenshot. The map end is seen again without waiting for OCR, which stays as a fallback.
+
 ## 0.9.26
 
 - Stats: a resistance's colour (green or red against the build) compares the capped values. Fire at 75% (76%) against 75% (87.5%) in the build: green, since the margin above the cap changes nothing in game.
