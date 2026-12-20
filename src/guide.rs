@@ -573,20 +573,19 @@ pub fn endgame_steps(steps: &[Step]) -> Vec<&Step> {
     steps.iter().filter(|s| is_endgame(&s.label)).collect()
 }
 
-/// Passifs propres à un set d'armes. Un même passif peut être listé plusieurs fois (commun et
-/// set I, ou set I et set II) : il n'est propre à un set que s'il n'est jamais commun et
-/// toujours dans ce même set.
+/// Passifs propres à un set d'armes. Un même passif peut être listé plusieurs fois : Mobalytics
+/// répète les talents d'attribut (et parfois d'autres) sans set à côté de leur entrée de set. Une
+/// entrée sans set ne dit donc rien : le passif est propre au seul set qu'on lui voit. Vu dans les
+/// deux sets, il est actif avec les deux, donc commun.
 fn weapon_set_passives(passives: &[RawPassive]) -> HashMap<String, u8> {
-    let mut sets: HashMap<&str, Vec<Option<u8>>> = HashMap::new();
+    let mut sets: HashMap<&str, Vec<u8>> = HashMap::new();
     for p in passives {
-        sets.entry(p.id.as_str()).or_default().push(p.weapon_set);
+        let e = sets.entry(p.id.as_str()).or_default();
+        if let Some(w) = p.weapon_set.filter(|w| *w > 0 && !e.contains(w)) {
+            e.push(w);
+        }
     }
-    sets.into_iter()
-        .filter_map(|(id, s)| {
-            let first = s[0]?;
-            s.iter().all(|w| *w == Some(first)).then(|| (id.to_string(), first))
-        })
-        .collect()
+    sets.into_iter().filter_map(|(id, s)| (s.len() == 1).then(|| (id.to_string(), s[0]))).collect()
 }
 
 /// Étapes de build lues dans des fichiers .build, dans l'ordre donné.
@@ -752,11 +751,11 @@ mod tests {
     }
 
     #[test]
-    fn passives_listed_twice_are_common() {
+    fn passives_listed_twice_keep_their_set() {
         let p = |id: &str, w: Option<u8>| RawPassive { id: id.into(), weapon_set: w };
-        let sets = weapon_set_passives(&[p("a", None), p("a", Some(1)), p("b", Some(1)), p("b", Some(2)), p("c", Some(2)), p("c", Some(2)), p("d", Some(1))]);
-        assert_eq!(sets.len(), 2);
-        assert_eq!((sets["c"], sets["d"]), (2, 1));
+        let sets = weapon_set_passives(&[p("a", None), p("a", Some(1)), p("a", None), p("b", Some(1)), p("b", Some(2)), p("c", Some(2)), p("c", Some(2)), p("d", Some(1)), p("e", None), p("e", None)]);
+        assert_eq!(sets.len(), 3);
+        assert_eq!((sets["a"], sets["c"], sets["d"]), (1, 2, 1));
     }
 
     #[test]

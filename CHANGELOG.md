@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.23
+
+- Talents : les talents d'attribut (+5 Force, Dextérité ou Intelligence) propres au set I ou II sont de nouveau entourés de la couleur de leur set, comme les autres. Mobalytics les liste aussi sans set : le tracker les prenait pour des talents communs. Ils comptent aussi dans les caractéristiques du bon set.
+
 ## 0.9.22
 
 - Route : les récompenses permanentes des actes 5 et 6 y sont. Acte 5 : +5 % de vie (Mysterious Vial, Cisterns), +40 d'esprit (Gemcrust Skull, Blighted Crypt), +2 points de passif sur Thrax (Grand Arena) et sur Armando (Den of Pleasure). Acte 6 : +2 points sur Oriana et sur The Beast. L'esprit et la vie comptent dans les caractéristiques.

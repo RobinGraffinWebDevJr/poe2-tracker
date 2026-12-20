@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.23
+
+- Passives: attribute passives (+5 Strength, Dexterity or Intelligence) specific to weapon set I or II are again ringed with their set's colour, like the others. Mobalytics also lists them without a set, so the tracker took them for shared passives. They now count in the right set's stats too.
+
 ## 0.9.22
 
 - Route: the permanent rewards of acts 5 and 6 are in. Act 5: +5% life (Mysterious Vial, Cisterns), +40 Spirit (Gemcrust Skull, Blighted Crypt), +2 passive points from Thrax (Grand Arena) and from Armando (Den of Pleasure). Act 6: +2 points from Oriana and from The Beast. The Spirit and life count in the stats.
