@@ -1,5 +1,10 @@
 # Nouveautés
 
+## 0.9.26
+
+- Caractéristiques : la couleur d'une résistance (vert ou rouge face au build) compare les valeurs après plafond. Feu à 75 % (76 %) face à 75 % (87,5 %) dans le build : vert, la marge au-dessus du plafond ne change rien en jeu.
+- Fin de map : de nouveau détectée en 1.0. L'image de « Map Completed » ne correspondait plus au modèle du tracker ; la ligne d'objectif est maintenant aussi lue par OCR, comme le nom du boss. Une fois le boss trouvé, l'OCR ne relit la ligne que si elle change à l'écran, pour ne pas charger le processeur.
+
 ## 0.9.25
 
 - Runes : une rune qui donne le même effet sur tous les objets (runes d'attribut : Lesser Resolve Rune +6 Intelligence…) est de nouveau reconnue sur une arme, un bâton ou une armure. Avant, la châsse paraissait vide ou l'effet inconnu.

@@ -1272,10 +1272,10 @@ pub fn stats(
         row(ui, name, &mut |ui| {
             let w = &worn.resistances[idx];
             let t = build.map(|b| &b.resistances[idx]);
-            // Comparé sur l'équipement brut : deux résistances au plafond peuvent différer.
+            // Comparé après plafond : au-delà, la marge du build ne change rien en jeu.
             let color = match t {
                 Some(t) if t.value != 0.0 => {
-                    if w.value >= t.value {
+                    if eff(w) >= eff(t) {
                         green
                     } else {
                         red

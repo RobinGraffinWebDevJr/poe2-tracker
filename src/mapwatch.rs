@@ -189,6 +189,17 @@ pub fn boss_from_text(text: &str, names: &[String]) -> Option<String> {
     (d <= (best.chars().count() / 5).max(2)).then(|| best.clone())
 }
 
+/// Deux lignes d'objectif (`objective_line`) presque identiques : même texte, inutile de relire.
+fn same_line(a: &RgbImage, b: &RgbImage) -> bool {
+    a.dimensions() == b.dimensions() && a.pixels().zip(b.pixels()).filter(|(p, q)| p.0[0].abs_diff(q.0[0]) > 128).count() * 100 < (a.width() * a.height()) as usize
+}
+
+/// Le texte lu est « Map Completed » (le modèle d'image ne le reconnaît plus depuis la 1.0).
+pub fn completed_from_text(text: &str) -> bool {
+    let letters: String = text.chars().filter(|c| c.is_ascii_alphabetic()).collect::<String>().to_lowercase();
+    letters.contains("mapcompleted") || letters.contains("mapcomplet") || letters.contains("completed")
+}
+
 fn levenshtein(a: &str, b: &str) -> usize {
     let b: Vec<char> = b.chars().collect();
     let mut prev: Vec<usize> = (0..=b.len()).collect();
@@ -271,14 +282,11 @@ impl Reader {
         Ok(Reader { engine, names })
     }
 
-    fn boss(&self, column: &RgbImage, y: u32) -> Option<String> {
-        let line = objective_line(column, y);
+    /// Texte d'une ligne d'objectif (`objective_line`).
+    fn read(&self, line: &RgbImage) -> Option<String> {
         let src = ocrs::ImageSource::from_bytes(line.as_raw(), line.dimensions()).ok()?;
         let input = self.engine.prepare_input(src).ok()?;
-        let text = self.engine.get_text(&input).ok()?;
-        let boss = boss_from_text(&text, &self.names);
-        crate::log_info!("objectif lu : {:?} → {boss:?}", text.replace('\n', " / "));
-        boss
+        self.engine.get_text(&input).ok()
     }
 }
 
@@ -364,6 +372,8 @@ fn run(want: Arc<Mutex<Want>>, tx: Sender<Seen>, models: PathBuf, ctx: egui::Con
     // Captures sans panneau tant qu'il n'a jamais été vu dans cette zone.
     let (mut unseen, mut panel_seen) = (0, false);
     let mut last_ocr: Option<Instant> = None;
+    // Dernière ligne d'objectif lue : boss trouvé, on ne relit que si elle change.
+    let mut last_line: Option<RgbImage> = None;
     let mut last_grab: Option<Instant> = None;
     let mut seen_game = false;
     loop {
@@ -380,6 +390,7 @@ fn run(want: Arc<Mutex<Want>>, tx: Sender<Seen>, models: PathBuf, ctx: egui::Con
             misses = 0;
             (unseen, panel_seen) = (0, false);
             detector.last_y = None;
+            last_line = None;
         }
         let Some(map) = current.clone() else { continue };
         // Map terminée (le boss ne s'affiche plus), ou zone sans panneau : plus rien à lire.
@@ -426,16 +437,39 @@ fn run(want: Arc<Mutex<Want>>, tx: Sender<Seen>, models: PathBuf, ctx: egui::Con
                 }
             }
             Panel::Objective { y } => {
-                done_frames = 0;
-                if !w.boss || boss_sent || last_ocr.is_some_and(|t| t.elapsed() < OCR_EVERY) {
+                // Le modèle n'y voit pas « Map Completed » : l'OCR le lit aussi, en plus du boss.
+                let reading_boss = w.boss && !boss_sent;
+                if done_frames == 0 && last_ocr.is_some_and(|t| t.elapsed() < OCR_EVERY) {
+                    continue;
+                }
+                let line = objective_line(&column, y);
+                if !reading_boss && done_frames == 0 && last_line.as_ref().is_some_and(|l| same_line(l, &line)) {
                     continue;
                 }
                 last_ocr = Some(Instant::now());
                 let r = reader.get_or_insert_with(|| {
-                    Reader::load(&models, &w.game_dir).map_err(|e| crate::log_warn!("lecture du nom des boss impossible : {e}"))
+                    Reader::load(&models, &w.game_dir).map_err(|e| crate::log_warn!("lecture de l'objectif impossible : {e}"))
                 });
                 let Ok(r) = r else { continue };
-                let Some(name) = r.boss(&column, y) else {
+                let Some(text) = r.read(&line) else { continue };
+                last_line = Some(line);
+                if completed_from_text(&text) {
+                    done_frames += 1;
+                    if done_frames >= 2 && !done_sent {
+                        done_sent = true;
+                        crate::log_info!("map terminée : {} (lu par OCR)", map.0);
+                        let _ = tx.send(Seen::Completed { map: map.clone() });
+                        ctx.request_repaint();
+                    }
+                    continue;
+                }
+                done_frames = 0;
+                if !reading_boss {
+                    continue;
+                }
+                let found = boss_from_text(&text, &r.names);
+                crate::log_info!("objectif lu : {:?} → {found:?}", text.replace('\n', " / "));
+                let Some(name) = found else {
                     // Objectif qui n'est pas un boss (« Place Explosives… ») : on arrête de le lire.
                     misses += 1;
                     if misses >= GIVE_UP {
@@ -518,6 +552,27 @@ mod tests {
     }
 
     #[test]
+    fn objective_line_change_is_seen() {
+        let col = fixture("vorrik");
+        let mut d = Detector::default();
+        let Panel::Objective { y } = d.panel(&col) else { panic!() };
+        let a = objective_line(&col, y);
+        assert!(same_line(&a, &a.clone()));
+        let done = fixture("completed");
+        let Panel::Completed { y } = d.panel(&done) else { panic!() };
+        assert!(!same_line(&a, &objective_line(&done, y)));
+    }
+
+    #[test]
+    fn map_completed_from_ocr_text() {
+        // Lectures réelles de la 1.0.
+        assert!(completed_from_text("+ Map Completed"));
+        assert!(completed_from_text("355 L / Y. / + Map Completed"));
+        assert!(!completed_from_text("+ Defeat Pirasha. the Forgotten Prisoner"));
+        assert!(!completed_from_text("d Defcat Bahlak. the Skv Sccr / T"));
+    }
+
+    #[test]
     fn objective_line_is_black_on_white() {
         let mut d = Detector::default();
         let col = fixture("vorrik");
@@ -540,7 +595,7 @@ mod tests {
             let col = fixture(f);
             let Panel::Objective { y } = d.panel(&col) else { panic!("{f}") };
             let t = Instant::now();
-            assert_eq!(r.boss(&col, y).as_deref(), boss, "{f}");
+            assert_eq!(r.read(&objective_line(&col, y)).and_then(|t| boss_from_text(&t, &r.names)).as_deref(), boss, "{f}");
             eprintln!("{f} : {:?}", t.elapsed());
         }
     }

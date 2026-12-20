@@ -1,5 +1,10 @@
 # What's new
 
+## 0.9.26
+
+- Stats: a resistance's colour (green or red against the build) compares the capped values. Fire at 75% (76%) against 75% (87.5%) in the build: green, since the margin above the cap changes nothing in game.
+- Map end: detected again in 1.0. The "Map Completed" image no longer matched the tracker's template; the objective line is now also read by OCR, like the boss name. Once the boss is found, OCR only reads the line again when it changes on screen, to spare the CPU.
+
 ## 0.9.25
 
 - Runes: a rune with the same effect on every item (attribute runes: Lesser Resolve Rune +6 Intelligence…) is again recognised on a weapon, a staff or an armour piece. Before, the socket looked empty or the effect unknown.
